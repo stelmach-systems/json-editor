@@ -1,7 +1,8 @@
+import { useModal } from "./useModal";
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft, ArrowRight, History, X } from "lucide-react";
-import { compare, nodeKey, nodeText, nodeRow, type TreeOp, type DiffResult, type DiffRow, type Hit, type Version } from "../api";
+import { compare, type TreeOp, type DiffResult, type DiffRow, type Hit, type Version } from "../api";
 import type { Strings } from "../i18n";
 import { Button } from "./ui";
 
@@ -29,6 +30,7 @@ interface Props {
 }
 
 export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion, onRestore, formatTime, t, flush, onPick, onClose }: Props) {
+  const modal = useModal<HTMLElement>();
   const [choice, setChoice] = useState(others.length ? "tab:" + others[0].id : "");
   const [base, setBase] = useState<number | null>(others[0]?.id ?? null);
   const [right, setRight] = useState<number | null>(doc.id);
@@ -49,6 +51,7 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
     return ()=>{stale=true;};
   },[file,versions,t]);
   const [busy, setBusy] = useState(false);
+  const [offset, setOffset] = useState(0);
   const [reload, setReload] = useState(0);
   const [lineMode, setTextual] = useState(false);
   const choices = [doc, ...others];
@@ -71,6 +74,7 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
     const setName = side ? setSecond : setChoice;
     const setId = side ? setRight : setBase;
     setName(value);
+    setOffset(0);
     setId(null);
     setResult(null);
     setError("");
@@ -93,56 +97,45 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
     setResult(null);
     setError("");
     Promise.all([flush(base), flush(right)])
-      .then(() => compare(base, right, textual))
+      .then(() => compare(base, right, textual, offset))
       .then((r) => {
         if (stale) return;
+        if (offset > 0 && !r.rows.length) {
+          setOffset(Math.max(0, offset - 200));
+          return;
+        }
         setResult(r);
         setIndex(0);
       }, (e) => { if (!stale) setError(String(e)); });
     return () => { stale = true; };
-  }, [base, right, flush, textual, reload]);
+  }, [base, right, flush, textual, reload, offset]);
 
   useEffect(() => {
     list.current?.children[index]?.scrollIntoView({ block: "nearest" });
-  }, [index]);
+  }, [index, result]);
 
   const rows = result?.rows ?? [];
   const total = result ? result.added + result.removed + result.changed : 0;
-  const canWrite = (id: number | null) => choices.find(x => x.id === id)?.[textual ? "editable" : "writable"];
+  const canWrite = (id: number | null) => choices.find(x => x.id === id)?.writable;
   const apply = async (row: DiffRow, toRight: boolean) => {
     if (!result || base === null || right === null || busy) return;
+    setError("");
     const [src, dst] = toRight ? [base,right] : [right,base];
     const [from, to] = toRight ? [row.before,row.after] : [row.after,row.before];
     const sourceRev = result.revisions[toRight ? 0 : 1];
     const rev = result.revisions[toRight ? 1 : 0];
     setBusy(true);
     try {
-      if (textual) {
-        const lines = async (id:number, revision:number) => {
-          const raw = await invoke<string>("merge_text",{doc:id,revision});
-          return raw.match(/[^\n]*\n|[^\n]+$/g) ?? [];
-        };
-        const [a,b] = await Promise.all([lines(src,sourceRev),lines(dst,rev)]);
-        const pos = to?.line ?? row.lineInsert!;
-        b.splice(pos, to ? 1 : 0, ...(from ? [a[from.line]] : []));
-        const text = b.map((line,i) => i+1 < b.length && !line.endsWith("\n") ? line+"\n" : line).join("");
-        if (new TextEncoder().encode(text).length > 20 * 1024 * 1024) throw "tooLarge";
-        await merge(dst,rev,text);
-      } else if (!from && to) {
-        await merge(dst,rev,{op:"remove",nodes:[to.id]});
-      } else if (from) {
-        const value = await nodeText(src,from.id);
-        const info = await nodeRow(src,sourceRev,from.id);
-        if (to) await merge(dst,rev,{op:"merge",node:to.id,value,replace:true});
-        else if (row.insertion) {
-          const [node,before] = row.insertion;
-          const key = info.hasKey ? await nodeKey(src,from.id) : null;
-          await merge(dst,rev,{op:"merge",node,before,key,value,replace:false});
-        } else throw "mergeConflict";
-      }
+      const target = textual ? to?.line ?? row.lineInsert : to?.id ?? row.insertion?.[0];
+      if (target == null) throw "mergeConflict";
+      await merge(dst, rev, {
+        op: "transfer", source: src, revision: sourceRev, line: textual,
+        from: from ? (textual ? from.line : from.id) : null,
+        to: target, replace: !!to, before: row.insertion?.[1],
+      });
       setResult(null);
       setReload(n=>n+1);
-    } catch (e) { setError(t.treeErrors[String(e)] ?? (e === "tooLarge" ? t.tooLarge : t.mergeConflict)); }
+    } catch (e) { setError(t.treeErrors[String(e)] ?? (e === "tooLarge" ? t.mergeLimit : t.mergeConflict)); }
     finally { setBusy(false); }
   };
   const pick = (row: DiffRow | undefined, before = !row?.after) => {
@@ -154,20 +147,24 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-center bg-black/25 pt-[8vh]" onMouseDown={onClose}>
-      <section role="dialog" aria-label={t.compare} className="flex h-fit max-h-[84vh] w-[1060px] max-w-[94vw] flex-col overflow-hidden rounded-xl border border-border bg-raised shadow-2xl"
+    <div className="fixed inset-0 z-40 flex justify-center bg-black/25 pt-[8vh]" onMouseDown={busy ? undefined : onClose}>
+      <section ref={modal} tabIndex={-1} aria-modal="true" role="dialog" aria-label={t.compare} className="flex h-fit max-h-[84vh] w-[1060px] max-w-[94vw] flex-col overflow-hidden rounded-xl border border-border bg-raised shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLButtonElement) return;
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          if (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+            e.preventDefault();
+            const toRight = e.key === "ArrowRight";
+            if (rows[index] && canWrite(toRight ? right : base)) void apply(rows[index], toRight);
+          } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             setIndex((i) => Math.max(0, Math.min(i + (e.key === "ArrowUp" ? -1 : 1), rows.length - 1)));
           } else if (e.key === "Enter") pick(rows[index]);
         }}>
         <header className="flex items-center gap-2 border-b border-border bg-panel px-3 py-2">
           <div className="flex rounded-lg border border-border p-0.5">
-            {[false, true].map((line) => <Button key={String(line)} disabled={linesOnly && !line} aria-pressed={textual === line}
-              className={line === textual ? "bg-raised shadow-sm" : ""} onClick={() => setTextual(line)}>
+            {[false, true].map((line) => <Button key={String(line)} disabled={busy || (linesOnly && !line)} aria-pressed={textual === line}
+              className={line === textual ? "bg-raised shadow-sm" : ""} onClick={() => { setTextual(line); setOffset(0); }}>
               {line ? t.textDiff : t.dataDiff}
             </Button>)}
           </div>
@@ -178,8 +175,8 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
           </span>}
           <span className="flex-1"/>
           {right === doc.id && choice.startsWith("ver:") && base !== null && doc.writable &&
-            <Button icon={<History size={14}/>} variant="primary" onClick={() => onRestore(base)}>{t.restore}</Button>}
-          <Button title={t.close} onClick={onClose}><X size={14}/></Button>
+            <Button disabled={busy} icon={<History size={14}/>} variant="primary" onClick={() => onRestore(base)}>{t.restore}</Button>}
+          <Button disabled={busy} title={t.close} onClick={onClose}><X size={14}/></Button>
         </header>
         <div className="grid grid-cols-2 border-b border-border text-xs">
           {[choice,second].map((value,side) => <label key={side} className="flex min-w-0 items-center gap-2 border-r border-border px-3 py-2 text-muted">
@@ -197,18 +194,18 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
             </select>
           </label>)}
         </div>
-        {error && <p className="p-3 text-danger">{error}</p>}
+        {error && <p role="alert" className="p-3 text-danger">{error}</p>}
         {!choice || !second ? <p className="p-4 text-muted">{file ? t.compareHint : t.compareEmpty}</p> :
-          !result ? <p className="p-4 text-muted">{t.comparing}</p> :
+          !result ? !error && <p role="status" className="p-4 text-muted">{t.comparing}</p> :
           !rows.length ? <p className="p-4">{t.compareSame}</p> :
-          <div ref={list} role="list" tabIndex={0} className="min-h-0 overflow-auto font-mono text-xs">
+          <div ref={list} role="list" aria-label={t.diffKeys} tabIndex={0} className="min-h-0 overflow-auto font-mono text-xs">
             {rows.map((row, i) => (
               <div key={i} role="listitem" aria-current={i === index}
                 className={`relative grid grid-cols-2 border-b border-border ${i === index ? "bg-accent-soft" : ""}`}
                 onMouseMove={() => setIndex(i)}>
                 <div className="absolute inset-y-0 left-1/2 flex -translate-x-1/2 items-center gap-0.5">
-                  {canWrite(base) && <Button disabled={busy} className="h-5 bg-panel px-1" title={t.mergeLeft} onClick={() => void apply(row,false)}><ArrowLeft size={13}/></Button>}
-                  {canWrite(right) && <Button disabled={busy} className="h-5 bg-panel px-1" title={t.mergeRight} onClick={() => void apply(row,true)}><ArrowRight size={13}/></Button>}
+                  {canWrite(base) && <Button tabIndex={i === index ? 0 : -1} disabled={busy} className="h-5 bg-panel px-1" title={t.mergeLeft} onClick={() => void apply(row,false)}><ArrowLeft size={13}/></Button>}
+                  {canWrite(right) && <Button tabIndex={i === index ? 0 : -1} disabled={busy} className="h-5 bg-panel px-1" title={t.mergeRight} onClick={() => void apply(row,true)}><ArrowRight size={13}/></Button>}
                 </div>
                 {[row.before, row.after].map((side, j) => (
                   <button key={j} disabled={!side} tabIndex={-1} title={side?.preview} onClick={() => pick(row, j === 0)}
@@ -223,8 +220,14 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
               </div>
             ))}
           </div>}
-        {result && !!rows.length && <footer className="px-4 py-2 text-xs text-muted">
-          {t.differences(rows.length, total)}{!textual && ` · ${t.compareNote}`}
+        {result && !!rows.length && <footer className="flex items-center gap-2 px-4 py-2 text-xs text-muted">
+          <span role="status">{total > rows.length ? [offset+1,"–",offset+rows.length," / ",total].join("") : t.differences(rows.length,total)}
+            {!textual && " · " + t.compareNote}{result.positional && " · " + t.positional}</span>
+          <span className="ml-auto">{t.diffKeys}</span>
+          {total > rows.length && <>
+            <Button title={t.prev} disabled={busy || !offset} onClick={() => setOffset(Math.max(0, offset - 200))}><ArrowLeft size={14}/></Button>
+            <Button title={t.next} disabled={busy || offset + rows.length >= total} onClick={() => setOffset(offset + rows.length)}><ArrowRight size={14}/></Button>
+          </>}
         </footer>}
       </section>
     </div>

@@ -1,3 +1,4 @@
+import { useModal } from "./useModal";
 import { useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Download, FileCheck2, Table2, X } from "lucide-react";
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function DataPanel({ doc, selected, tool, schema, onSchema, onClose, onPick, t }: Props) {
+  const modal = useModal<HTMLElement>();
   const [query, setQuery] = useState<TableQuery>({ node: selected, filters: {}, sort: null, desc: false });
   const [first, setFirst] = useState(0);
   const [page, setPage] = useState<TablePage | null>(null);
@@ -56,7 +58,7 @@ export function DataPanel({ doc, selected, tool, schema, onSchema, onClose, onPi
         }
       } catch (e) {
         const key = String(e);
-        if (!stale) setError(key === "schemaNumber" || key === "invalidDocument" || key === "duplicateKeys" || key === "noArray" || key === "wideTable" || key === "duplicateColumns" ? t[key] : key);
+        if (!stale) setError(key === "schemaReference" || key === "schemaBudget" || key === "schemaNumber" || key === "invalidDocument" || key === "duplicateKeys" || key === "noArray" || key === "wideTable" || key === "duplicateColumns" ? t[key] : key);
       } finally { if (!stale) setBusy(false); }
     }, grid ? 150 : 0);
     return () => { stale = true; window.clearTimeout(timer); };
@@ -68,7 +70,7 @@ export function DataPanel({ doc, selected, tool, schema, onSchema, onClose, onPi
   };
   return (
     <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/25 pt-[8vh]" onMouseDown={onClose}>
-      <section role="dialog" aria-label={grid ? t.table : "JSON Schema"} className="flex max-h-[84vh] w-[1080px] max-w-[94vw] flex-col overflow-hidden rounded-xl border border-border bg-raised shadow-2xl"
+      <section ref={modal} tabIndex={-1} aria-modal="true" role="dialog" aria-label={grid ? t.table : "JSON Schema"} className="flex max-h-[84vh] w-[1080px] max-w-[94vw] flex-col overflow-hidden rounded-xl border border-border bg-raised shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === "Escape" && onClose()}>
         <header className="flex items-center gap-2 border-b border-border bg-panel px-3 py-2">
           {grid ? <Table2 size={16}/> : <FileCheck2 size={16}/>}
@@ -89,7 +91,7 @@ export function DataPanel({ doc, selected, tool, schema, onSchema, onClose, onPi
             <Button aria-pressed={catalog} onClick={()=>setCatalog(x=>!x)}>SchemaStore</Button>
             {schema && <Button onClick={() => onSchema(null)}>{t.detach}</Button>}
             <span title={schema ?? ""} className="truncate text-xs text-muted">{schema?.split("/").pop() ?? t.schema}</span>
-            <Button variant="primary" onClick={() => void choose()}>{t.chooseSchema}</Button>
+            <Button title={t.localRefs} variant="primary" onClick={() => void choose()}>{t.chooseSchema}</Button>
           </>}
           <Button autoFocus title={t.close} onClick={onClose}><X size={14}/></Button>
         </header>

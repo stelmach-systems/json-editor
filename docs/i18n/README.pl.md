@@ -8,9 +8,9 @@ Znajdź pole w drzewie, zmień wartość i od razu zobacz tę samą poprawkę w 
 
 Rdzeń w Rust zapamiętuje pozycje wartości w oryginalnym tekście. Gdy zmieniasz jedno `false` na `true`, sąsiednie pola zachowują wszystkie cyfry identyfikatora i końcowe zero w `2.370`. W drzewie zobaczysz nawet dwa klucze o tej samej nazwie.
 
-**Wersja rozwojowa · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Wersja rozwojowa · 0.1.4**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Pobierz na Maca z Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Pobierz na Maca z Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.4/JSON-Editor-0.1.4-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Otwórz DMG i przeciągnij JSON Editor do Aplikacji. Kolejne aktualizacje sprawdzisz w oknie „O aplikacji”.
 
@@ -74,7 +74,7 @@ Tablicę obiektów możesz otworzyć jako tabelę, posortować, przefiltrować p
 
 ### Walidacja, podgląd i generowanie
 
-Wybierz lokalny JSON Schema, jeden z czterech dołączonych schematów lub pobierz wybraną pozycję z [katalogu SchemaStore](../../app/src-tauri/schemas/README.md). Przejdź do błędnego pola i sprawdź opis, dopuszczalne wartości oraz wartości domyślne. Odwołania działają w obrębie jednego schematu.
+Wybierz lokalny JSON Schema, jeden z czterech dołączonych schematów lub pobierz wybraną pozycję z [katalogu SchemaStore](../../app/src-tauri/schemas/README.md). Przejdź do błędnego pola i sprawdź opis, dopuszczalne wartości oraz wartości domyślne. Walidacja i podpowiedzi obsługują lokalne `$ref`, np. `typy/adres.json#/$defs/Miasto`. Limit to 32 pliki i łącznie 8 MiB w katalogu schematu i podkatalogach. Odwołania nie uruchamiają pobierania.
 
 Odczytaj czas Unix, kolor, Base64 albo zawartość JWT. Podgląd JWT nie weryfikuje podpisu. Rozwiń JSON osadzony w napisie, popraw go i zapisz z powrotem. Wygeneruj schemat, typy TypeScript lub modele Swift Codable i sprawdź typy wywnioskowane z przykładu.
 
@@ -119,6 +119,10 @@ Bez konta i telemetrii. Pliki lokalne można edytować bez internetu. Z sieci ko
 Brudnopisy, ostatnie ścieżki i historia mogą zawierać oryginalne dane. Chroń katalog `~/Library/Application Support/com.stelmachsystems.jsoneditor/`. Aplikacja nie szyfruje dodatkowo tych kopii. W zgłoszeniach używaj fikcyjnych danych.
 
 <a id="keys"></a>
+
+## Nawigacja w 0.1.4
+
+F6 przełącza między edytorem i drzewem. Użyj strzałek do nawigacji, Enter do edycji wartości lub rozwijania gałęzi, F2 do zmiany nazwy i Shift+F10 do otwarcia menu. W ⌘P wypróbuj `$.probes[::-1].name` i `$.probes[?(@.online == true && @.name)].name`. Na liście różnic ⌘D wybierz zmianę strzałkami ↑ ↓ i zastosuj ją po lewej lub prawej stronie przez ⌥← lub ⌥→. Sprawdź wynik przed zapisem.
 
 ## Skróty
 
@@ -168,7 +172,7 @@ Przy kolejnych wydaniach wybierz **O aplikacji → Sprawdź aktualizacje → Pob
 
 **Co warto sprawdzić ręcznie?**
 
-Edytor obsługuje podzbiór JSONPath. Porównanie danych pokazuje do 200 różnic i uwzględnia pierwsze wystąpienie powtórzonego klucza. Duplikaty sprawdzaj w trybie Linie. Zewnętrzne przekształcenia, w tym jq, mogą zaokrąglać liczby. Przed eksportem sprawdź długie identyfikatory.
+Edytor obsługuje podzbiór JSONPath. Porównanie danych pokazuje do 200 różnic na stronie i uwzględnia pierwsze wystąpienie powtórzonego klucza. Duplikaty sprawdzaj w trybie Linie. Zewnętrzne przekształcenia, w tym jq, mogą zaokrąglać liczby. Przed eksportem sprawdź długie identyfikatory.
 
 ## Projekt i licencja
 

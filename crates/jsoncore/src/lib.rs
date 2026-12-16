@@ -19,7 +19,7 @@ mod query;
 mod repair;
 
 pub use dialect::{number_value, Dialect};
-pub use diff::{compare_numbers, diff, Change, ChangeKind, Diff};
+pub use diff::{compare_numbers, diff, diff_page, Change, ChangeKind, Diff};
 pub use format::{detect_indent, format, format_limited, Style};
 pub use query::{find_in, find_text, json_path, string_value, SearchField, TextHit, TextSearch};
 pub use repair::{repair, repair_edits, Repaired};

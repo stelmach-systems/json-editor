@@ -693,7 +693,7 @@ export default function App() {
         <Button icon={<CommandIcon size={ICON} />} title={t.commandPalette} aria-label={t.commandPalette} shortcut="⌘K" onClick={() => setPalette(true)} />
         {active && <Button icon={<PanelLeft size={ICON}/>} title={active.treeOnly ? t.showText : t.hideText}
           shortcut="⇧⌘1" aria-pressed={!active.treeOnly} onClick={toggleText} />}
-        <Button icon={<PanelRight size={ICON} />} title={t.toggleTree} aria-label={t.toggleTree} aria-pressed={showTree || !!active?.treeOnly} disabled={active?.treeOnly} onClick={toggleTree} />
+        <Button icon={<PanelRight size={ICON} />} title={t.toggleTree+" · "+t.treeKeys} aria-label={t.toggleTree} aria-pressed={showTree || !!active?.treeOnly} disabled={active?.treeOnly} onClick={toggleTree} />
         <Button icon={<Info size={ICON} />} title={t.about} aria-label={t.about} onClick={() => execute("about")} />
         <Button icon={<ThemeIcon size={ICON} />} title={t.switchTheme + " · " + themeLabel} aria-label={t.switchTheme} onClick={() => execute("theme")} />
         <Button icon={<Languages size={ICON} />} title={t.languageTip} onClick={() => execute("language")}>

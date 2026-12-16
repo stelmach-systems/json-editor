@@ -6,9 +6,9 @@
 
 JSON Editor ist ein lokaler macOS-Editor für API-Antworten, Konfigurationen und Datenexporte. Wähle einen Wert im Baum und bearbeite ihn direkt. Der Rust-Index verweist auf den Originaltext. Benachbarte Zahlen, doppelte Schlüssel und die Reihenfolge bleiben bei dieser Änderung erhalten.
 
-**Entwicklungsversion · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Entwicklungsversion · 0.1.4**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Für Apple Silicon herunterladen · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Für Apple Silicon herunterladen · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.4/JSON-Editor-0.1.4-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Öffne das DMG und ziehe JSON Editor in Programme. Updates findest du unter „About“. Ohne Apple-Notarisierung kann macOS den Start blockieren.
 
@@ -64,11 +64,11 @@ scripts/bundle-macos.sh
 
 **Untersuchen.** Filtere den Baum, setze Lesezeichen und suche mit `$.probes[*].name`. JSONPath wird teilweise unterstützt. Nutze das lokale jq oder filtere eine Tabelle und exportiere die sichtbare Reihenfolge als CSV.
 
-**Prüfen.** Verwende ein lokales JSON Schema, eines von vier integrierten Schemas oder wähle einen Download aus SchemaStore. Verweise werden innerhalb des Schemas aufgelöst. Erzeuge TypeScript oder Swift Codable und prüfe die abgeleiteten Typen.
+**Prüfen.** Verwende ein lokales JSON Schema, eines von vier integrierten Schemas oder wähle einen Download aus SchemaStore. Lokale Verweise können JSON-Dateien im Schemaordner und seinen Unterordnern öffnen. Erzeuge TypeScript oder Swift Codable und prüfe die abgeleiteten Typen.
 
 **Formate.** JSON, JSONC, JSON5 und JSON Lines haben eigene Regeln. Bearbeite YAML, TOML und XML im Text mit schreibgeschütztem Baum. Eingebettetes JSON, Zeitstempel und Base64 lassen sich lokal untersuchen.
 
-**Versionen.** Vergleiche Tabs, Datei, Git HEAD oder bis zu 100 lokale Speicherstände. Erst ⌘S schreibt eine wiederhergestellte Version auf die Festplatte. Der Datenvergleich zeigt bis zu 200 Unterschiede.
+**Versionen.** Vergleiche Tabs, Datei, Git HEAD oder bis zu 100 lokale Speicherstände. Erst ⌘S schreibt eine wiederhergestellte Version auf die Festplatte. Der Datenvergleich zeigt bis zu 200 Unterschiede pro Seite.
 
 Der Editor speichert Entwürfe während der Eingabe. Bei einem beschädigten Entwurf versucht er, den Tab aus der vorherigen lokalen Sitzungskopie wiederherzustellen. Prüfe den Hinweis und den wiederhergestellten Text vor dem Speichern.
 

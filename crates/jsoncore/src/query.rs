@@ -1,9 +1,9 @@
 //! Finding elements: plain text over keys and values, and JSONPath.
 //!
 //! Supported JSONPath: `$`, `.key`, `['key']`, `["key"]`, `[n]`, `[-n]`,
-//! `[a:b]`, `*`, `[*]`, recursive descent `..key` / `..*` / `..[n]`, and
+//! `[a:b:step]`, `[0,2]`, `*`, `[*]`, recursive descent `..key` / `..*` / `..[n]`, and
 //! filters `[?(@.a.b == 1)]` with `== != < <= > >=`, or `[?(@.a)]` for
-//! "has this member".
+//! "has this member". Combine tests with `!`, `&&`, `||` and parentheses.
 
 use crate::{Document, Kind, NodeId};
 use std::borrow::Cow;
@@ -222,10 +222,24 @@ enum Op {
 enum Selector {
     Key(String),
     Index(i64),
-    Slice(Option<i64>, Option<i64>),
+    Slice(Option<i64>, Option<i64>, i64),
+    Union(Vec<Selector>),
     Wildcard,
-    /// `@.a.b op literal`, or just `@.a.b` (exists) when there is no test.
-    Filter(Vec<String>, Option<(Op, Literal)>),
+    Filter(Expr),
+}
+
+#[derive(Debug, PartialEq)]
+enum Field {
+    Key(String),
+    Index(i64),
+}
+
+#[derive(Debug, PartialEq)]
+enum Expr {
+    Test(Vec<Field>, Option<(Op, Literal)>),
+    Not(Box<Expr>),
+    All(Vec<Expr>),
+    Any(Vec<Expr>),
 }
 
 #[derive(Debug, PartialEq)]
@@ -246,7 +260,7 @@ impl PathParser<'_> {
     }
 
     fn skip_ws(&mut self) {
-        while self.peek() == Some(b' ') {
+        while self.peek().is_some_and(|c| c.is_ascii_whitespace()) {
             self.i += 1;
         }
     }
@@ -310,27 +324,49 @@ impl PathParser<'_> {
         }
     }
 
-    fn filter(&mut self) -> Result<Selector, String> {
-        // After `?`. Parentheses are optional.
-        self.skip_ws();
-        let paren = self.eat("(");
-        self.skip_ws();
-        if !self.eat("@") {
-            return self.err("a filter must start with @");
+    fn expression(&mut self, depth: usize) -> Result<Expr, String> {
+        let mut alternatives = Vec::new();
+        loop {
+            let mut terms = vec![self.term(depth)?];
+            self.skip_ws();
+            while self.eat("&&") {
+                terms.push(self.term(depth)?);
+                self.skip_ws();
+            }
+            alternatives.push(if terms.len() == 1 { terms.pop().unwrap() } else { Expr::All(terms) });
+            if !self.eat("||") { break; }
         }
+        Ok(if alternatives.len() == 1 { alternatives.pop().unwrap() } else { Expr::Any(alternatives) })
+    }
+
+    fn term(&mut self, depth: usize) -> Result<Expr, String> {
+        if depth > 32 { return self.err("filter nested too deeply"); }
+        self.skip_ws();
+        if self.eat("!") {
+            return Ok(Expr::Not(Box::new(self.term(depth + 1)?)));
+        }
+        if self.eat("(") {
+            let expr = self.expression(depth + 1)?;
+            if !self.eat(")") { return self.err("expected )"); }
+            return Ok(expr);
+        }
+        if !self.eat("@") { return self.err("expected @"); }
         let mut keys = Vec::new();
         loop {
             if self.eat(".") {
-                keys.push(self.name()?);
-            } else if self.s[self.i..].starts_with(b"['") || self.s[self.i..].starts_with(b"[\"") {
-                self.i += 1;
-                keys.push(self.quoted()?);
-                if !self.eat("]") {
-                    return self.err("expected ]");
-                }
-            } else {
-                break;
-            }
+                keys.push(Field::Key(self.name()?));
+            } else if self.eat("[") {
+                self.skip_ws();
+                keys.push(match self.peek() {
+                    Some(b'\'' | b'"') => Field::Key(self.quoted()?),
+                    _ => match self.integer()? {
+                        Some(i) => Field::Index(i),
+                        None => return self.err("expected a key or an index"),
+                    },
+                });
+                self.skip_ws();
+                if !self.eat("]") { return self.err("expected ]"); }
+            } else { break; }
         }
         self.skip_ws();
         let op = [("==", Op::Eq), ("!=", Op::Ne), ("<=", Op::Le), (">=", Op::Ge), ("<", Op::Lt), (">", Op::Gt)]
@@ -362,14 +398,17 @@ impl PathParser<'_> {
             }
         };
         self.skip_ws();
-        if paren && !self.eat(")") {
-            return self.err("expected )");
-        }
-        Ok(Selector::Filter(keys, test))
+        Ok(Expr::Test(keys, test))
     }
 
     fn bracket(&mut self) -> Result<Selector, String> {
-        // After `[`.
+        let mut parts = vec![self.part()?];
+        while self.eat(",") { parts.push(self.part()?); }
+        if !self.eat("]") { return self.err("expected ]"); }
+        Ok(if parts.len() == 1 { parts.pop().unwrap() } else { Selector::Union(parts) })
+    }
+
+    fn part(&mut self) -> Result<Selector, String> {
         self.skip_ws();
         let selector = match self.peek() {
             Some(b'*') => {
@@ -379,12 +418,21 @@ impl PathParser<'_> {
             Some(b'\'' | b'"') => Selector::Key(self.quoted()?),
             Some(b'?') => {
                 self.i += 1;
-                self.filter()?
+                Selector::Filter(self.expression(0)?)
             }
             _ => {
                 let first = self.integer()?;
+                self.skip_ws();
                 if self.eat(":") {
-                    Selector::Slice(first, self.integer()?)
+                    self.skip_ws();
+                    let end = self.integer()?;
+                    self.skip_ws();
+                    let step = if self.eat(":") {
+                        self.skip_ws();
+                        self.integer()?.unwrap_or(1)
+                    } else { 1 };
+                    if step == 0 { return self.err("slice step cannot be zero"); }
+                    Selector::Slice(first, end, step)
                 } else {
                     match first {
                         Some(i) => Selector::Index(i),
@@ -394,9 +442,6 @@ impl PathParser<'_> {
             }
         };
         self.skip_ws();
-        if !self.eat("]") {
-            return self.err("expected ]");
-        }
         Ok(selector)
     }
 
@@ -433,10 +478,26 @@ fn member(doc: &Document, parent: NodeId, key: &str) -> Option<NodeId> {
     doc.children(parent).find(|&c| doc.key(c).is_some_and(|k| string_value(k) == key))
 }
 
-fn passes(doc: &Document, node: NodeId, keys: &[String], test: &Option<(Op, Literal)>) -> bool {
+fn element(doc: &Document, node: NodeId, mut i: i64) -> Option<NodeId> {
+    if doc.node(node).kind != Kind::Array { return None; }
+    if i < 0 { i += doc.children(node).count() as i64; }
+    doc.children(node).nth(usize::try_from(i).ok()?)
+}
+
+fn passes(doc: &Document, node: NodeId, expr: &Expr) -> bool {
+    let (keys, test) = match expr {
+        Expr::All(terms) => return terms.iter().all(|t| passes(doc, node, t)),
+        Expr::Any(terms) => return terms.iter().any(|t| passes(doc, node, t)),
+        Expr::Not(term) => return !passes(doc, node, term),
+        Expr::Test(keys, test) => (keys, test),
+    };
     let mut cur = node;
     for key in keys {
-        match member(doc, cur, key) {
+        let next = match key {
+            Field::Key(k) => member(doc, cur, k),
+            Field::Index(i) => element(doc, cur, *i),
+        };
+        match next {
             Some(next) => cur = next,
             None => return false,
         }
@@ -465,52 +526,63 @@ fn passes(doc: &Document, node: NodeId, keys: &[String], test: &Option<(Op, Lite
     }
 }
 
-fn select(doc: &Document, node: NodeId, selector: &Selector, out: &mut Vec<NodeId>) {
-    let kind = doc.node(node).kind;
+fn select(doc: &Document, node: NodeId, selector: &Selector, out: &mut Vec<NodeId>, limit: usize) {
+    let room = limit - out.len();
+    if room == 0 { return; }
     match selector {
         Selector::Key(key) => out.extend(member(doc, node, key)),
-        Selector::Wildcard => out.extend(doc.children(node)),
-        Selector::Filter(keys, test) => out.extend(doc.children(node).filter(|&c| passes(doc, c, keys, test))),
-        Selector::Index(i) if kind == Kind::Array => {
-            if *i >= 0 {
-                out.extend(doc.children(node).nth(*i as usize));
-            } else {
-                let len = doc.children(node).count() as i64;
-                if len + i >= 0 {
-                    out.extend(doc.children(node).nth((len + i) as usize));
-                }
+        Selector::Wildcard => out.extend(doc.children(node).take(room)),
+        Selector::Filter(expr) => out.extend(doc.children(node).filter(|&c| passes(doc, c, expr)).take(room)),
+        Selector::Index(i) => out.extend(element(doc, node, *i)),
+        Selector::Union(parts) => {
+            for part in parts {
+                select(doc, node, part, out, limit);
+                if out.len() == limit { break; }
             }
         }
-        Selector::Slice(from, to) if kind == Kind::Array => {
+        Selector::Slice(from, to, step) if doc.node(node).kind == Kind::Array => {
             let len = doc.children(node).count() as i64;
-            let clamp = |v: i64| (if v < 0 { len + v } else { v }).clamp(0, len) as usize;
-            let (a, b) = (clamp(from.unwrap_or(0)), clamp(to.unwrap_or(len)));
-            if a < b {
-                out.extend(doc.children(node).skip(a).take(b - a));
+            let bound = |v: i64| if v < 0 { len + v } else { v };
+            if *step > 0 {
+                let a = from.map(bound).unwrap_or(0).clamp(0, len) as usize;
+                let b = to.map(bound).unwrap_or(len).clamp(0, len) as usize;
+                out.extend(doc.children(node).skip(a).take(b.saturating_sub(a)).step_by(*step as usize).take(room));
+            } else {
+                // Children are forward-only. Walk just the requested span once,
+                // then reverse only the bounded result, even for [::-1].
+                let a = from.map(bound).unwrap_or(len - 1).clamp(-1, len - 1);
+                let b = to.map(bound).unwrap_or(-1).clamp(-1, len - 1);
+                if a <= b { return; }
+                let stride = step.unsigned_abs() as usize;
+                let count = room.min(1 + (a - b - 1) as usize / stride);
+                let low = a as usize - (count - 1) * stride;
+                let start = out.len();
+                out.extend(doc.children(node).skip(low).step_by(stride).take(count));
+                out[start..].reverse();
             }
         }
-        Selector::Index(_) | Selector::Slice(..) => {}
+        Selector::Slice(..) => {}
     }
 }
 
 /// Evaluates a JSONPath expression. `Err` carries a message for the user.
-/// At most `limit` nodes are kept at any step, in document order.
+/// At most `limit` nodes are kept at any step. Recursive matches are deduplicated in document order.
 pub fn json_path(doc: &Document, path: &str, limit: usize) -> Result<Vec<NodeId>, String> {
     let steps = PathParser { s: path.as_bytes(), i: 0 }.parse()?;
-    let mut current: Vec<NodeId> = doc.root().into_iter().collect();
+    let mut current: Vec<NodeId> = doc.root().into_iter().take(limit).collect();
     for step in &steps {
         let mut next = Vec::new();
         for &node in &current {
             if step.recursive {
                 // A node and all its descendants are one contiguous id range.
                 for id in node..doc.node(node).next {
-                    select(doc, id, &step.selector, &mut next);
+                    select(doc, id, &step.selector, &mut next, limit);
                     if next.len() >= limit {
                         break;
                     }
                 }
             } else {
-                select(doc, node, &step.selector, &mut next);
+                select(doc, node, &step.selector, &mut next, limit);
             }
             if next.len() >= limit {
                 next.truncate(limit);
@@ -561,6 +633,25 @@ mod tests {
         assert_eq!(q("$.store.book[9]"), Vec::<String>::new());
         assert_eq!(q("$.nope.deeper"), Vec::<String>::new());
         assert_eq!(q("$").len(), 1);
+    }
+
+    #[test]
+    fn unions_stride_and_boolean_filters() {
+        assert_eq!(q("$.store.book[2, 0].price"), ["22", "8.95"]);
+        assert_eq!(q("$.store.book[0]['price','title']"), ["8.95", "\"A\""]);
+        assert_eq!(q("$.store.book[::-2].price"), ["22", "8.95"]);
+        assert_eq!(q("$.store.book[-1:-3:-1].price"), ["22", "12.99"]);
+        assert_eq!(q("$.store.book[::2].price"), ["8.95", "22"]);
+        assert_eq!(q("$.store.book[?(@.tags[-1] == 'x' || @.price > 12 && !@.stock)].price"), ["8.95","12.99"]);
+        assert_eq!(q("$.store.book[?(!(@.isbn || @.stock))].price"), ["12.99"]);
+        let doc = Document::parse("[0,1,2,3,4]");
+        assert_eq!(json_path(&doc, "$[::-1]", 2).unwrap(), [5,4]);
+        assert_eq!(json_path(&doc, "$[::-9223372036854775808]", 5).unwrap(), [5]);
+        assert!(json_path(&doc, "$", 0).unwrap().is_empty());
+        for path in ["$[::0]", "$[1,]", "$[?@ &&]", "$[?@[]]"] {
+            assert!(json_path(&doc, path, 1).is_err());
+        }
+        assert!(json_path(&doc, &format!("$[?{}@]", "!".repeat(500)), 1).is_err());
     }
 
     #[test]

@@ -88,6 +88,9 @@ target/release/jsonbench bench-data/*.json
   lub wartość. Wielka litera ASCII w zapytaniu włącza rozróżnianie wielkości liter.
   Zaznacz tekst albo kliknij element drzewa przed otwarciem ⌘P, a potem włącz
   **W zaznaczeniu** lub **W gałęzi**. JSONPath zawsze startuje od korzenia.
+  Przykłady to `$.items[0,2]`, `$.items[::-1]` oraz `$.items[?(@.price < 10 && !@.hidden)]`.
+  Filtr `!@.hidden` oznacza brak pola. Wartość `false` sprawdzisz przez `@.hidden == false`.
+  Obsługiwane są też `||`, nawiasy i indeksy w filtrze, np. `@.tags[0]`.
   Wybór trafienia czyści filtr, rozwija
   jego przodków i przewija drzewo do właściwego wiersza. Filtr nad drzewem
   przeszukuje klucze i wartości niezależnie od wielkości liter. Esc czyści filtr.
@@ -98,14 +101,19 @@ target/release/jsonbench bench-data/*.json
   Tabela odrzuca zduplikowane nazwy pól. Podgląd komórek skraca długie wartości.
 - **JSON Schema** sprawdza dokument na żądanie według lokalnego pliku.
   Kliknięcie błędu prowadzi do elementu wskazanego przez JSON Pointer.
-  Walidator pokazuje do 200 błędów. Obsługuje odwołania w obrębie schematu.
-  Odwołania `$ref` nie otwierają plików zewnętrznych ani połączeń sieciowych.
+  Walidator pokazuje do 200 błędów. Walidacja i podpowiedzi obsługują wewnętrzne
+  odwołania i względne `$ref` do lokalnych plików JSON, np. `typy/adres.json#/$defs/Miasto`.
+  Plik główny i zależności muszą mieścić się w jego katalogu lub podkatalogach
+  (do 32 plików i 8 MiB łącznie). Odwołania nie pobierają plików z sieci.
+  Użyj tego samego wydania specyfikacji, ścieżek bez kodowania procentowego i fragmentów
+  JSON Pointer. Pakiety wieloplikowe nie obsługują zagnieżdżonych `$id` ani odwołań dynamicznych.
   Walidacja wymaga jednoznacznych kluczy i korzysta z osobnego modelu serde_json,
   więc ma ograniczenie głębokości i precyzji liczb. Nie zmienia tekstu dokumentu.
 - **⌘D** porównuje z inną kartą, migawką lub lokalnym Git HEAD. Tryb Dane
   ignoruje formatowanie i kolejność kluczy. Tryb Linie porównuje tekst po
-  ujednoliceniu LF i CRLF oraz pominięciu BOM. Widok pokazuje pierwsze 200
-  różnic. Otwarta karta Git jest migawką tylko do odczytu. Ikona Git obok
+  ujednoliceniu LF i CRLF oraz pominięciu BOM. Każda strona pokazuje do 200 różnic.
+  Po pominięciu identycznego początku i końca dokumentów przy ponad 200 tys. linii
+  łącznie porównanie jest pozycyjne. Wstawienie linii może wtedy przesunąć kolejne wyniki. Otwarta karta Git jest migawką tylko do odczytu. Ikona Git obok
   ścieżki włącza znaczniki względem aktualnego HEAD w obu widokach tekstu.
   Aplikacja odświeża je po edycji, aktywacji okna i co 5 sekund w aktywnej karcie.
   Ikona warstw przełącza minimapę ze znacznikami błędów, wyników ⌘F i zmian Git.
@@ -129,6 +137,15 @@ target/release/jsonbench bench-data/*.json
 W ⌘P wklej skopiowaną ścieżkę JSONPath, JSON Pointer, jq lub JavaScript.
 Tryb **Ścieżki** dopasowuje kolejne znaki, więc możesz pominąć część nazwy.
 Prawy przycisk na segmencie paska ścieżki kopiuje ścieżkę do tego miejsca.
+
+F6 przenosi fokus do drzewa i z powrotem do widocznego edytora. Użyj ↑ ↓, Home, End,
+Page Up i Page Down do nawigacji, ← → do zwijania i rozwijania, Enter do edycji
+wartości lub przełączenia gałęzi, F2 do zmiany nazwy i Shift+F10 do otwarcia menu.
+
+Na liście różnic ⌘D użyj ↑ ↓ do wyboru, Enter do otwarcia, ⌥← lub ⌥→ do scalenia.
+Limit przenoszonej wartości lub linii to 64 MiB. Wynik musi mieścić się w limicie
+edytora (20 MiB dla CodeMirror i 1 GB dla dużych plików). Edycja natywna blokuje
+zmianę, która uszkodziłaby poprawny JSON. Cofnij pojedyncze scalenie przez ⌘Z.
 
 W ⌘D wybierz po obu stronach karty lub wersje. Dostępny jest również bieżący
 stan pliku na dysku. Strzałki pomiędzy kolumnami przenoszą jedną zmianę

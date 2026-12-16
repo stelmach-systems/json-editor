@@ -115,16 +115,90 @@ pub async fn open_disk(doc: DocId, state: State<'_, AppState>) -> Result<Opened,
     snapshot(data, state.get(doc)?.doc.dialect, &state).await
 }
 
-#[tauri::command]
-pub fn merge_text(doc: DocId, revision: u32, state: State<'_, AppState>) -> Result<String, String> {
-    let source = state.get(doc)?;
-    if source.revision != revision || source.doc.src().len() > MAX_EDITABLE_BYTES {
+// Capture an immutable source revision before scheduling the worker.
+pub fn transfer_source(
+    op: &tree_edit::TreeOp,
+    state: &AppState,
+) -> Result<Option<Arc<Open>>, String> {
+    let tree_edit::TreeOp::Transfer {
+        source, revision, ..
+    } = op
+    else {
+        return Ok(None);
+    };
+    let src = state.get(*source)?;
+    if src.revision != *revision {
         return Err("mergeConflict".into());
     }
-    Ok(std::str::from_utf8(source.doc.src())
-        .map_err(|e| e.to_string())?
-        .trim_start_matches('\u{feff}')
-        .replace("\r\n", "\n"))
+    Ok(Some(src))
+}
+
+pub fn prepare(
+    op: tree_edit::TreeOp,
+    source: Option<Arc<Open>>,
+    dst: &Open,
+) -> Result<tree_edit::TreeOp, String> {
+    use tree_edit::TreeOp;
+    let TreeOp::Transfer {
+        line,
+        from,
+        to,
+        replace,
+        before,
+        ..
+    } = op
+    else {
+        return Ok(op);
+    };
+    let src = source.ok_or("mergeConflict")?;
+    if line {
+        return Ok(TreeOp::Prepared(line_diff::merge(
+            &src, dst, from, to, replace,
+        )?));
+    }
+    let node = NodeId::try_from(to).map_err(|_| "invalidTarget")?;
+    dst.check_node(node)?;
+    let Some(id) = from else {
+        return Ok(TreeOp::Remove { nodes: vec![node] });
+    };
+    let id = NodeId::try_from(id).map_err(|_| "invalidTarget")?;
+    src.check_node(id)?;
+    let bytes = src.doc.text(id);
+    if bytes.len() > 64 * 1024 * 1024
+        || src
+            .doc
+            .key(id)
+            .is_some_and(|k| k.len() > MAX_EDITABLE_BYTES)
+    {
+        return Err("tooLarge".into());
+    }
+    let value = std::str::from_utf8(bytes)
+        .map_err(|_| "invalidValue")?
+        .to_owned();
+    let key = if replace { None } else { key_value(&src, id) };
+    let plan = tree_edit::plan(
+        &dst.doc,
+        &TreeOp::Merge {
+            node,
+            value,
+            before,
+            key,
+            replace,
+        },
+    )?;
+    let size = plan.edits.iter().fold(dst.doc.src().len(), |n, e| {
+        n - (e.end - e.start) + e.insert.len()
+    });
+    if size
+        > if dst.editable {
+            MAX_EDITABLE_BYTES
+        } else {
+            1_000_000_000
+        }
+    {
+        return Err("tooLarge".into());
+    }
+    Ok(TreeOp::Prepared(plan))
 }
 
 fn snapshot_bytes(open: &Open) -> Result<&[u8], String> {
@@ -161,9 +235,15 @@ pub async fn change_large(
     if old.revision != revision || !old.tree_editable {
         return Err("treeBusy".into());
     }
+    let transfer = op
+        .as_ref()
+        .map(|o| transfer_source(o, &state))
+        .transpose()?
+        .flatten();
     let source = snapshot.map(|id| state.get(id)).transpose()?;
     let start = Instant::now();
     let next = tauri::async_runtime::spawn_blocking(move || {
+        let op = op.map(|o| prepare(o, transfer, &old)).transpose()?;
         let next = match (op, source, direction) {
             (None, Some(source), None) => {
                 let mut next =
@@ -198,6 +278,32 @@ pub async fn change_large(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn transfer_checks_source_revision_and_allows_native_undo() {
+        let state = AppState::default();
+        let src = Arc::new(Open::new(b"[1,3]".to_vec(), false));
+        let source = state.insert(src.clone(), Meta::default()).unwrap();
+        let op = |revision| tree_edit::TreeOp::Transfer {
+            source,
+            revision,
+            line: false,
+            from: Some(2),
+            to: 2,
+            replace: true,
+            before: None,
+        };
+        assert!(transfer_source(&op(src.revision + 1), &state).is_err());
+        let mut dst = Open::new(b"[1,2]".to_vec(), false);
+        dst.tree_editable = true;
+        let change = op(src.revision);
+        let source = transfer_source(&change, &state).unwrap();
+        let plan = prepare(change, source, &dst).unwrap();
+        let next = undo::change(&dst, Some(plan), None).unwrap();
+        assert_eq!(next.doc.src(), b"[1,3]");
+        let back = undo::change(&next, None, Some(undo::Direction::Undo)).unwrap();
+        assert_eq!(back.doc.src(), dst.doc.src());
+    }
+
     #[test]
     fn large_edit_preserves_bom_crlf_duplicates_and_number_spelling() {
         let mut bytes = b"\xef\xbb\xbf{\r\n\"x\":1.000, \"x\":2\r\n}".to_vec();

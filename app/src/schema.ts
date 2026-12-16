@@ -5,7 +5,7 @@ import type { Completion, CompletionContext } from "@codemirror/autocomplete";
 
 export type Schema = {
   $ref?: string; title?: string; description?: string; enum?: unknown[]; default?: unknown; const?: unknown;
-  type?: string; items?: Schema; properties?: Record<string, Schema>;
+  type?: string | string[]; items?: Schema | Schema[]; prefixItems?: Schema[]; required?: string[]; properties?: Record<string, Schema>;
   allOf?: Schema[]; anyOf?: Schema[]; oneOf?: Schema[];
 };
 export function atPath(root: Schema, path: (string|number)[]) {
@@ -14,9 +14,16 @@ export function atPath(root: Schema, path: (string|number)[]) {
     function visit(s: Schema | undefined) {
       if (!s || typeof s !== "object" || seen.has(s)) return;
       seen.add(s);
-      if (s.$ref?.startsWith("#/")) {
+      if (s.$ref === "#") visit(root);
+      if (typeof s.$ref === "string" && s.$ref.startsWith("#/")) {
         let v: unknown = root;
-        for (const k of s.$ref.slice(2).split("/")) v = (v as Record<string,unknown>)?.[k.replace(/~1/g,"/").replace(/~0/g,"~")];
+        let pointer: string;
+        try { pointer = decodeURIComponent(s.$ref.slice(2)); } catch { return; }
+        for (const part of pointer.split("/")) {
+          const key = part.replace(/~1/g,"/").replace(/~0/g,"~");
+          if (!v || typeof v !== "object" || !Object.prototype.hasOwnProperty.call(v, key)) return;
+          v = (v as Record<string,unknown>)[key];
+        }
         visit(v as Schema);
       }
       for (const group of [s.anyOf, s.oneOf, s.allOf]) if (Array.isArray(group)) group.forEach(visit);
@@ -26,7 +33,7 @@ export function atPath(root: Schema, path: (string|number)[]) {
   }
   let nodes = expand([root]);
   for (const k of path) {
-    nodes = expand(nodes.flatMap(s => (typeof k === "number" ? s.items : s.properties?.[k]) ?? []));
+    nodes = expand(nodes.flatMap(s => (typeof k === "number" ? s.prefixItems?.[k] ?? (Array.isArray(s.items) ? s.items[k] : s.items) : s.properties?.[k]) ?? []));
     if (!nodes.length) break;
   }
   return nodes;
@@ -45,12 +52,16 @@ export function assistance(schema: Schema) {
     if (!explicit && from === pos && !/[:{,]\s*$/.test(raw.slice(Math.max(0,pos-10),pos))) return null;
     const options = new Map<string, Completion>();
     for (const node of atPath(schema,path)) {
-      if (key) for (const [k,v] of Object.entries(node.properties ?? {})) {
+      if (key) for (const k of Object.keys(node.properties ?? {})) {
         const label = JSON.stringify(k);
-        const info = v.description || v.title;
-        options.set(label,{ label, type:"property", info, detail:v.type, apply:label + (/^\s*:/.test(raw.slice(to,to+80)) ? "" : ": ") });
+        const specs = atPath(schema, [...path, k]);
+        const info = specs.map(s => s.description || s.title).find(Boolean);
+        const type = specs.find(s => s.type)?.type;
+        const detail = Array.isArray(type) ? type.join(" | ") : type;
+        options.set(label,{ label, type:"property", info, detail, boost: node.required?.includes(k) ? 5 : 0, apply:label + (/^\s*:/.test(raw.slice(to,to+80)) ? "" : ": ") });
       } else {
-        for (const value of [...(node.enum ?? []), node.const, node.default, ...(node.type === "boolean" ? [true,false] : [])]) {
+        const types = Array.isArray(node.type) ? node.type : [node.type];
+        for (const value of [...(node.enum ?? []), node.const, node.default, ...(types.includes("boolean") ? [true,false] : []), ...(types.includes("null") ? [null] : [])]) {
           if (value === undefined) continue;
           const label = JSON.stringify(value);
           options.set(label, { label, type:"constant", info:node.description });

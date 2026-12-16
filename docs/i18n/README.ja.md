@@ -6,9 +6,9 @@
 
 JSON Editor は API レスポンス、設定ファイル、エクスポートしたデータを Mac 上で扱うエディタです。ツリーで値を変更すると、対応するテキストをすぐに確認できます。Rust のインデックスが原文の位置を記録するため、ほかの数値の表記、キーの順序、重複したキーが保たれます。
 
-**開発プレビュー · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**開発プレビュー · 0.1.4**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Apple Silicon 版をダウンロード · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Apple Silicon 版をダウンロード · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.4/JSON-Editor-0.1.4-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 DMG を開き、JSON Editor を「アプリケーション」にドラッグします。更新は About で確認できます。Apple の公証を受けていないため、macOS が起動をブロックする場合があります。
 
@@ -64,11 +64,11 @@ scripts/bundle-macos.sh
 
 **検索**　ツリーを絞り込み、ブックマークを追加して `$.probes[*].name` を試せます。JSONPath の一部とローカルの jq に対応します。表を絞り込んだ後、表示順に CSV を書き出せます。
 
-**検証**　ローカルの JSON Schema、同梱の 4 種類、SchemaStore から選んで取得したスキーマを使えます。参照先は同じスキーマ内に限られます。サンプルから TypeScript の型や Swift Codable モデルを生成できます。
+**検証**　ローカルの JSON Schema、同梱の 4 種類、SchemaStore から選んで取得したスキーマを使えます。ローカル参照ではスキーマと同じフォルダやサブフォルダの JSON ファイルを開けます。サンプルから TypeScript の型や Swift Codable モデルを生成できます。
 
 **形式**　JSON、JSONC、JSON5、JSON Lines を個別に検証します。YAML、TOML、XML はテキストを編集し、ツリーで確認できます。文字列内の JSON、Unix 時刻、Base64 も確認できます。
 
-**履歴**　タブ、ディスク上のファイル、Git HEAD、最大 100 件のローカル履歴を比較できます。復元した内容は ⌘S で保存します。データの差分表示は最大 200 件です。
+**履歴**　タブ、ディスク上のファイル、Git HEAD、最大 100 件のローカル履歴を比較できます。復元した内容は ⌘S で保存します。データの差分表示はページごとに最大 200 件です。
 
 入力中に下書きが保存されます。下書きが破損している場合、前回のローカルセッションのコピーからタブの復元を試みます。保存する前に通知と復元された内容を確認してください。
 

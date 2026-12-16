@@ -1,7 +1,7 @@
-JSON Editor 0.1.3 · Apple Silicon · macOS 15+
+JSON Editor 0.1.4 · Apple Silicon · macOS 15+
 
 PL
-Szybsze indeksowanie i filtrowanie dużych dokumentów. Rozwijanie drzewa do wybranego poziomu wymaga mniej pamięci. Przewijanie pomija nieaktualne żądania, a historia wersji czyta pliki porcjami. Poprawiono nawigację po długich wierszach z Unicode. Zapisz dokumenty przed instalacją. Wydanie rozwojowe z podpisem ad hoc, bez notaryzacji Apple.
+JSONPath obsługuje wiele pól, wycinki z krokiem i łączenie warunków. Walidacja i podpowiedzi JSON Schema rozpoznają lokalne odwołania do plików JSON. Porównanie ma strony po 200 zmian i umożliwia scalanie linii dużych dokumentów. F6 przenosi fokus do drzewa. Zapisz dokumenty przed instalacją. Wersja rozwojowa z podpisem ad hoc, bez notaryzacji Apple.
 
 EN
-Faster indexing and filtering on large documents. Expanding the tree by depth uses less memory. Scrolling skips obsolete requests and history reads files in chunks. More accurate navigation on long lines with Unicode. Save your documents before installing. This ad hoc signed development preview has no Apple notarization.
+JSONPath adds multiple selectors, stepped slices and combined filters. Schema validation and suggestions support local JSON file references. Review changes in pages of 200 and merge lines in large documents. Press F6 to focus the tree. Save your documents before installing. This ad hoc signed development preview has no Apple notarization.

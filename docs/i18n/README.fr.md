@@ -6,9 +6,9 @@
 
 JSON Editor est un éditeur local pour macOS conçu pour les réponses d’API, les configurations et les exports de données. Modifiez une valeur dans l’arbre et retrouvez-la dans le texte. L’index en Rust conserve les positions dans le document d’origine, ce qui préserve les chiffres voisins, l’ordre et les clés en double.
 
-**Version préliminaire · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Version préliminaire · 0.1.4**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Télécharger pour Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Télécharger pour Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.4/JSON-Editor-0.1.4-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Ouvrez le DMG et glissez JSON Editor dans Applications. Recherchez les mises à jour dans About. Cette version sans notarisation Apple peut être bloquée par macOS.
 
@@ -64,11 +64,11 @@ scripts/bundle-macos.sh
 
 **Exploration.** Filtrez l’arbre, ajoutez des signets et essayez `$.probes[*].name`. Une partie de JSONPath est prise en charge. Utilisez jq en local ou filtrez un tableau et exportez-le en CSV dans l’ordre affiché.
 
-**Validation.** Choisissez un schéma JSON local, l’un des quatre schémas fournis ou un téléchargement depuis SchemaStore. Les références restent internes au schéma. Générez des types TypeScript et des modèles Swift Codable à partir d’un exemple.
+**Validation.** Choisissez un schéma JSON local, l’un des quatre schémas fournis ou un téléchargement depuis SchemaStore. Les références locales peuvent ouvrir des fichiers JSON du dossier du schéma et de ses sous-dossiers. Générez des types TypeScript et des modèles Swift Codable à partir d’un exemple.
 
 **Formats.** JSON, JSONC, JSON5 et JSON Lines ont leurs propres règles. Modifiez le texte YAML, TOML ou XML avec un arbre en lecture seule. Inspectez du JSON dans une chaîne, des dates Unix ou du Base64.
 
-**Historique.** Comparez les onglets, le fichier sur disque, Git HEAD ou jusqu’à 100 versions locales. Enregistrez la version restaurée avec ⌘S. La comparaison de données affiche jusqu’à 200 différences.
+**Historique.** Comparez les onglets, le fichier sur disque, Git HEAD ou jusqu’à 100 versions locales. Enregistrez la version restaurée avec ⌘S. La comparaison de données affiche jusqu’à 200 différences par page.
 
 L’éditeur enregistre les brouillons pendant la saisie. Si un brouillon est endommagé, il tente de restaurer l’onglet à partir de la copie locale précédente de la session. Vérifiez le message et le texte récupéré avant d’enregistrer.
 

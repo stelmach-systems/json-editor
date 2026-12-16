@@ -1,3 +1,4 @@
+import { useModal } from "./useModal";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Strings } from "../i18n";
 
@@ -31,6 +32,7 @@ interface Props {
 }
 
 export function CommandPalette({ commands, onClose, t }: Props) {
+  const modal = useModal<HTMLDivElement>();
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const list = useRef<HTMLDivElement | null>(null);
@@ -58,13 +60,15 @@ export function CommandPalette({ commands, onClose, t }: Props) {
   return (
     <div className="fixed inset-0 z-40 flex justify-center bg-black/25 pt-24" onMouseDown={onClose}>
       <div
-        role="dialog"
+        ref={modal} tabIndex={-1} aria-modal="true" role="dialog"
         aria-label={t.commandPalette}
         className="h-fit w-[520px] max-w-[90vw] overflow-hidden rounded-xl border border-border bg-raised shadow-2xl"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <input
-          autoFocus
+          autoFocus role="combobox" aria-label={t.commandPalette} aria-autocomplete="list"
+          aria-expanded={matches.length > 0} aria-controls={matches.length ? "CommandPalette-list" : undefined}
+          aria-activedescendant={matches[index] ? "CommandPalette-"+index : undefined}
           value={query}
           placeholder={t.searchCommands}
           className="selectable w-full border-b border-border bg-transparent px-4 py-3 text-[14px] text-text outline-none placeholder:text-muted"
@@ -72,7 +76,7 @@ export function CommandPalette({ commands, onClose, t }: Props) {
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
               e.preventDefault();
-              setIndex((i) => Math.min(i + 1, matches.length - 1));
+              setIndex((i) => Math.max(0, Math.min(i + 1, matches.length - 1)));
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
               setIndex((i) => Math.max(i - 1, 0));
@@ -85,11 +89,11 @@ export function CommandPalette({ commands, onClose, t }: Props) {
             }
           }}
         />
-        <div ref={list} className="max-h-80 overflow-auto py-1" role="listbox">
+        <div ref={list} className="max-h-80 overflow-auto py-1" id="CommandPalette-list" aria-label={t.commandPalette} role="listbox">
           {matches.map((c, i) => (
             <div
               key={c.id}
-              role="option"
+              id={"CommandPalette-"+i} role="option"
               aria-selected={i === index}
               className={`flex items-center justify-between px-4 py-1.5 text-[13px] ${i === index ? "bg-accent-soft" : ""}`}
               onMouseMove={() => setIndex(i)}

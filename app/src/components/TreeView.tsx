@@ -3,6 +3,7 @@ import { treeStats, type ViewState, type TreeStats, treePage, nodeKey, nodeText,
 import { ChartColumn, GripVertical, ListFilter, X, ChevronDown, ChevronRight, Plus, Undo2, Redo2, Trash2 } from "lucide-react";
 import type { Strings } from "../i18n";
 import { viewportQueue } from "../viewportQueue";
+import { treeDestination } from "../treeKeys";
 import { useVirtual } from "./useVirtual";
 
 const ROW = 24;
@@ -59,15 +60,19 @@ function InlineInput({ initial, className, onCommit, onCancel }: InlineProps) {
       onBlur={(e) => finish(true, e.target.value)}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (e.key === "Enter") finish(true, e.currentTarget.value);
-        else if (e.key === "Escape") finish(false, "");
+        if (e.key === "Enter" || e.key === "Escape") {
+          e.preventDefault();
+          const tree = e.currentTarget.closest<HTMLElement>('[role="tree"]');
+          finish(e.key === "Enter", e.currentTarget.value);
+          tree?.focus({preventScroll:true});
+        }
       }}
     />
   );
 }
 
 export function TreeView({ session, doc, reveal, rev, editable, selected, editRequest, onSelect, onMenu, onAdd, history, onEdit, onError, t }: Props) {
-  const [page, setPage] = useState<TreePage | null>(null);
+  const [page, setPage] = useState<(TreePage & {first:number}) | null>(null);
   const [editing, setEditing] = useState<{ id: number; field: "value" | "key"; text: string } | null>(null);
   const [input, setInput] = useState(session.filter ?? "");
   const [view, setView] = useState({ expanded: session.expanded ?? ["@1"], filter: session.filter ?? "" });
@@ -191,7 +196,7 @@ export function TreeView({ session, doc, reveal, rev, editable, selected, editRe
   useEffect(() => {
     if (!v.viewport) return;
     return request(() => treePage(doc, rev, view, v.first, v.visible, pending), (next) => {
-      setPage(next);
+      setPage({...next, first: v.first});
       if (pending !== null) {
         setView({ expanded: next.expanded, filter: "" });
         setPending(null);
@@ -240,10 +245,60 @@ export function TreeView({ session, doc, reveal, rev, editable, selected, editRe
     if (item) startEdit(item.row, editRequest.field);
   }, [editRequest, startEdit]);
 
+  const active = page?.rows.findIndex(it => it.row.id === selected) ?? -1;
+  const current = page?.rows[Math.max(0,active)];
+  const keyboard = async (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || !current || !page || e.metaKey || e.ctrlKey || e.altKey) return;
+    const {row, expanded, key} = current;
+    const index = page.first + Math.max(0,active);
+    const visible = Math.max(1,Math.floor(v.viewport / ROW));
+    let target = treeDestination(e.key,index,page.total,visible);
+    const select = (item: Row) => { clear(); anchor.current = item; onSelect(item); };
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "Enter") {
+      e.preventDefault();
+      if (e.key === "Enter" && row.childCount === null) return startEdit(row,"value");
+      if (e.key === "ArrowLeft" && (!expanded || !row.childCount || view.filter)) {
+        if (row.parent === null) return;
+        const parent = page.rows.findIndex(it => it.row.id === row.parent);
+        if (parent >= 0) target = page.first + parent;
+        else {
+          const seq = ++selectionSeq.current;
+          try {
+            const result = await treePage(doc,rev,view,0,1,row.parent);
+            if (seq !== selectionSeq.current || result.target === null) return;
+            target = result.target;
+          } catch { return; }
+        }
+      } else if (e.key === "ArrowRight" && expanded && row.childCount) {
+        target = index + 1;
+      } else {
+        if (row.childCount) toggle(key,expanded);
+        return;
+      }
+    } else if (e.key === "F2") {
+      e.preventDefault();
+      return startEdit(row,row.hasKey ? "key" : "value");
+    } else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+      e.preventDefault();
+      const bounds = e.currentTarget.getBoundingClientRect();
+      return onMenu(row,selectionFor(row),bounds.left + 32,bounds.top + (1+Math.max(0,active))*ROW);
+    }
+    if (target === null || target >= page.total) return;
+    e.preventDefault();
+    const item = page.rows[target-page.first];
+    if (target < page.first || target >= page.first + visible) scrollToRow(target);
+    if (item) return select(item.row);
+    const seq = ++selectionSeq.current;
+    try {
+      const next = await treePage(doc, rev, view, target, 1, null);
+      if (seq === selectionSeq.current && next.rows.length) select(next.rows[0].row);
+    } catch (error) { if (error !== "treeBusy") onError(String(error)); }
+  };
+
   return (
     <div className="flex h-full flex-col bg-panel">
       <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border px-3 text-xs text-muted focus-within:border-accent">
-        <span data-tip={t.filterTree}><ListFilter size={14} /></span>
+        <span data-tip={t.treeKeys}><ListFilter size={14} /></span>
         <input className="selectable min-w-0 flex-1 text-text outline-none" spellCheck={false}
           placeholder={t.filterTree} aria-label={t.filterTree} value={input} onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Escape") setInput(""); }} />
@@ -295,8 +350,15 @@ export function TreeView({ session, doc, reveal, rev, editable, selected, editRe
           onClick={() => onEdit({ op: "remove", nodes: group })}><Trash2 size={14} /></button>
         <button aria-label={t.clearSelection} className="rounded p-1 hover:bg-raised" onClick={clear}><X size={14}/></button>
       </div>}
-      <div ref={v.ref} onScroll={v.onScroll} className="min-h-0 flex-1 overflow-auto font-mono text-[12px]" role="tree"
-        aria-multiselectable={editable}
+      <span className="sr-only" id={"tree-keys-"+doc}>{t.treeKeys}</span>
+      <div id={"tree-"+doc} ref={v.ref} onScroll={v.onScroll} className="min-h-0 flex-1 overflow-auto font-mono text-[12px]" role="tree"
+        aria-multiselectable={editable} tabIndex={0} aria-label={t.treeLabel}
+        aria-describedby={"tree-keys-"+doc}
+        aria-activedescendant={current && "node-"+doc+"-"+current.row.id}
+        onFocus={e => {
+          if (e.target === e.currentTarget && current && active < 0) onSelect(current.row);
+        }}
+        onKeyDown={e => void keyboard(e)}
         onPointerMove={(e) => {
           if (!drag.current) return;
           const el = e.currentTarget;
@@ -329,12 +391,12 @@ export function TreeView({ session, doc, reveal, rev, editable, selected, editRe
           return (
             <div
               key={row.id}
-              role="treeitem" data-node={row.id} data-container={container ? "yes" : undefined}
-              aria-expanded={container ? it.expanded : undefined}
+              role="treeitem" id={"node-"+doc+"-"+row.id} aria-level={it.depth+1} data-node={row.id} data-container={container ? "yes" : undefined}
+              aria-expanded={row.childCount ? it.expanded : undefined}
               aria-selected={isSelected}
               className={`group flex items-center pr-2 whitespace-pre ${it.matched ? "font-semibold" : ""} ${isSelected ? "bg-accent-soft" : "hover:bg-raised"}`}
               style={{ height: ROW, paddingLeft: pad, boxShadow: shadow }}
-              onClick={(e) => void choose(row, e)}
+              onClick={(e) => { v.ref.current?.focus({preventScroll:true}); void choose(row, e); }}
               onDoubleClick={() => container && toggle(it.key, it.expanded)}
               onContextMenu={(e) => {
                 e.preventDefault();
@@ -428,7 +490,7 @@ export function TreeView({ session, doc, reveal, rev, editable, selected, editRe
               )}
               {container && row.preview && <span className="ml-2 truncate text-muted">{row.preview}</span>}
               {editable && container && !edit && <button type="button"
-                aria-label={row.kind === "object" ? t.addField : t.addItem}
+                tabIndex={isSelected ? 0 : -1} aria-label={row.kind === "object" ? t.addField : t.addItem}
                 className="ml-auto shrink-0 rounded p-0.5 text-muted hover:bg-accent-soft hover:text-accent focus-visible:opacity-100 group-hover:opacity-100"
                 onClick={(e) => { e.stopPropagation(); onAdd(row); }}><Plus size={14} /></button>}
             </div>

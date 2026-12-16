@@ -1,6 +1,6 @@
 # JSON Editor na macOS — stan zgodności
 
-Zakres wersji rozwojowej 0.1.3 dla macOS. Ograniczenia i próby opisano według stanu na 16 grudnia 2026 r.
+Zakres wersji rozwojowej 0.1.4 dla macOS. Ograniczenia i próby opisano według stanu na 16 grudnia 2026 r.
 
 „Działa” oznacza funkcję zaimplementowaną w aplikacji. „Częściowo” oznacza odczuwalne ograniczenie zakresu. „Do sprawdzenia” oznacza brak pełnego testu docelowego. Szczegóły testów są na końcu. Nie wszystkie kombinacje funkcji były testowane ręcznie.
 
@@ -10,7 +10,7 @@ Zakres wersji rozwojowej 0.1.3 dla macOS. Ograniczenia i próby opisano według 
 | --- | --- | --- |
 | Platforma | Działa | Pakiet arm64 dla macOS 15+, Tauri, Rust, React, TypeScript i CodeMirror 6. |
 | Wygląd | Działa | Własne komponenty, ikony Lucide, wspólne kolory, motyw jasny, ciemny lub systemowy, ograniczenie animacji i font edytora. |
-| Język i obsługa | Działa | PL i EN, dymki po najechaniu i z klawiatury, menu systemowe, paleta ⌘K, pasek ścieżki z pozycją kursora. Niskopoziomowe błędy narzędzi mogą być po angielsku. |
+| Język i obsługa | Działa | PL i EN, F6 między tekstem i drzewem, strzałki, F2, Shift+F10, etykiety dostępności i dymki po najechaniu i z klawiatury, menu systemowe, paleta ⌘K, pasek ścieżki z pozycją kursora. Niskopoziomowe błędy narzędzi mogą być po angielsku. |
 | Układ | Działa | Tekst i drzewo, powyżej 20 MiB domyślnie drzewo. ⇧⌘1 i ⇧⌘2 przełączają panele. Pasek stanu pokazuje diagnostykę, tryb, UTF-8, wcięcia, rozmiar, linie i elementy. |
 | Lokalność | Działa | Bez kont, telemetrii i automatycznego pobierania schematów. Ruch sieciowy na żądanie przy imporcie, pobraniu schematu, otwieraniu linku lub aktualizacji. Historia, brudnopisy i lista ostatnich plików są lokalne. |
 | Informacje i aktualizacje | Częściowo | Autor, wersja, numer kompilacji i licencja są dostępne lokalnie. Ręczne porównanie wersji i numeru kompilacji z gałęzią `main` na GitHubie. Od 0.1.1 pakiet obsługuje podpisane manifesty GitHub Releases, instalację i kopię zapasową. Brak notaryzacji Apple. Sprawdzono aktualizację 0.1.1 → 0.1.2 w aplikacji oraz wycofanie instalacji w katalogu testowym. [Budowanie aplikacji](RELEASE.md). |
@@ -39,9 +39,9 @@ Zakres wersji rozwojowej 0.1.3 dla macOS. Ograniczenia i próby opisano według 
 
 | Funkcja | Stan | Zakres i ograniczenia |
 | --- | --- | --- |
-| JSON Schema | Działa | Lokalny plik, cztery wbudowane schematy oraz 1664 pozycje w przeszukiwalnym katalogu [SchemaStore](https://github.com/SchemaStore/schemastore). Wybrany schemat można pobrać i zachować do pracy offline. Błędy ze skokiem, generowanie schematu, propozycje pól, enum, wartości domyślne i opisy po najechaniu. Podpowiedzi do miliona znaków. Odwołania tylko w obrębie schematu. |
-| Zapytania | Działa | Podgląd JSONPath w ⌘P, w tym filtry, wycinki i wyszukiwanie rekurencyjne. Systemowy jq z podglądem w Narzędziach. Wyniki w osobnej karcie. JSONPath jest podzbiorem składni. jq może zaokrąglać liczby. |
-| Różnice | Działa | ⌘D, tryby Dane i Linie, widok obok siebie, liczniki i skok do miejsca zmiany. Pierwsze 200 wierszy różnic. W danych pierwszy klucz reprezentuje duplikaty. Głębokie i duże struktury mogą być grupowane lub porównywane pozycyjnie. |
+| JSON Schema | Działa | Lokalny plik, cztery wbudowane schematy oraz 1664 pozycje w przeszukiwalnym katalogu [SchemaStore](https://github.com/SchemaStore/schemastore). Wybrany schemat można pobrać i zachować do pracy offline. Błędy ze skokiem, generowanie schematu, propozycje pól, enum, wartości domyślne i opisy po najechaniu. Podpowiedzi do miliona znaków. Względne `$ref` do lokalnych plików JSON w katalogu schematu lub niżej, do 32 plików i 8 MiB łącznie. Bez pobierania zależności z sieci. |
+| Zapytania | Działa | Podgląd JSONPath w ⌘P, w tym wybór wielu pól i indeksów, filtry z negacją, koniunkcją i alternatywą, wycinki z krokiem i wyszukiwanie rekurencyjne. Systemowy jq z podglądem w Narzędziach. Wyniki w osobnej karcie. JSONPath jest podzbiorem składni. jq może zaokrąglać liczby. |
+| Różnice | Działa | ⌘D, tryby Dane i Linie, widok obok siebie, liczniki i skok do miejsca zmiany. Strony po 200 różnic. Przy ponad 200 tys. linii łącznie w środkowej części po pominięciu identycznego początku i końca tryb Linie porównuje pozycyjnie. W danych pierwszy klucz reprezentuje duplikaty. Głębokie i duże struktury mogą być grupowane lub porównywane pozycyjnie. |
 | Tabela | Działa | Tablice obiektów, sortowanie, filtry kolumn, przejście do źródła, eksport CSV w kolejności widoku. Do 256 kolumn i 100 wierszy na stronę. |
 | JSON w napisie | Działa | ⇧⌘I, odczyt, rozwinięcie, edycja, walidacja i zapis z powrotem do napisu. Można także otworzyć osobną kartę. |
 | Inteligentne wartości | Działa | Czas Unix, strefa lokalna i UTC, kolory, URL, Base64 i JWT. Limit 1 MiB. Podgląd JWT nie weryfikuje podpisu. |
@@ -56,7 +56,7 @@ Zakres wersji rozwojowej 0.1.3 dla macOS. Ograniczenia i próby opisano według 
 | Historia lokalna | Działa | Do 100 różnych wersji, czas, wielkość, podgląd i przywracanie z potwierdzeniem przed zapisem. Liczniki względem poprzedniej wersji obliczane w tle. Dla par poprawnych dokumentów JSON do 64 MiB łącznie liczba zmian danych. Dla pozostałych liczba pozycji linii o różnej treści, uwzględniająca zakończenia wierszy. |
 | Wybór wersji | Działa | Dwa niezależne wybory w ⌘D. Można zestawić dwie migawki, karty, bieżącą zawartość dysku lub Git HEAD. |
 | Git | Działa | Po włączeniu śledzenia lokalnego HEAD znaczniki pojawiają się w CodeMirror, widoku natywnym i minimapie. Odświeżanie przy edycji, aktywacji okna i co 5 sekund w widocznej karcie. Migawki pozostają stałe. Aplikacja nie zapisuje zmian w repozytorium. |
-| Scalanie | Działa | Strzałka przenosi pojedynczą zmianę do wybranej edytowalnej karty. Migawki pozostają chronione. Tryb Linie pozwala również na chwilowo niepoprawny JSON. Scalenie tekstu wymaga CodeMirror i źródła do 20 MiB. |
+| Scalanie | Działa | Strzałka przenosi pojedynczą zmianę do wybranej edytowalnej karty. Migawki pozostają chronione. Scalanie w Rust sprawdza obie rewizje. Limit przenoszonej linii lub wartości to 64 MiB. Dokument wynikowy do 20 MiB w CodeMirror lub do 1 GB w edycji natywnej. W trybie dużych plików operacja nie może zepsuć poprawnego JSON. |
 | Szybkie przejście | Działa | ⌘P z przybliżonym wyszukiwaniem pełnej ścieżki, zakresem zaznaczenia lub gałęzi oraz skokiem do wyniku. |
 | Historia nawigacji | Działa | ⌘[ i ⌘] cofają i ponawiają przejścia w karcie. |
 | Zakładki | Działa | ⇧⌘B przypina ścieżkę do karty. Po zmianie indeksów tablicy ścieżka może prowadzić do innego elementu. |
@@ -73,7 +73,7 @@ Zakres wersji rozwojowej 0.1.3 dla macOS. Ograniczenia i próby opisano według 
 
 ## Weryfikacja
 
-Na Apple M5 z macOS 27.0.1 wykonano 131 testów Rust, 13 testów Node i 7 testów narzędzi wydania, Clippy z ostrzeżeniami jako błędami, kompilację TypeScript i Vite oraz sprawdzenie przykładowego modelu przez swiftc. Test pliku rzadkiego 1 GiB sprawdza ostatnią stronę, a osobny test sprawdza znak emoji na granicy stron. W osobnej aplikacji QA sprawdzono scalanie elementu w środku tablicy, duże ID, zamianę i ⌘Z, zapytanie jq, generowanie schematu i import CSV.
+Przed wydaniem 0.1.4 na Apple M5 z macOS 27.0.1 wykonano 139 testów Rust, 15 testów Node i 7 testów narzędzi wydania, Clippy z ostrzeżeniami jako błędami, kompilację TypeScript i Vite oraz sprawdzenie przykładowego modelu przez swiftc. Test pliku rzadkiego 1 GiB sprawdza ostatnią stronę, a osobny test sprawdza znak emoji na granicy stron. W osobnej aplikacji QA sprawdzono scalanie elementu w środku tablicy, duże ID, zamianę i ⌘Z, zapytanie jq, generowanie schematu i import CSV.
 
 Sprawdzono także edycję i zapis YAML z komentarzem, przeniesienie 19-cyfrowego ID do nowej karty JSON, wybór trybu Linie, otwieranie TOML i XML oraz wyszukiwanie tsconfig w katalogu. W jednoliniowym pliku o wielkości 11 MB naprawa dwóch błędów dała poprawny JSON. ⌘Z przywróciło oba błędy oraz stan bez niezapisanych zmian. Po restarcie powróciły wszystkie trzy karty źródłowe. Na śledzonym pliku package.json znacznik Git pojawił się przy zmienionej linii i zniknął po cofnięciu.
 
@@ -111,3 +111,14 @@ Porównanie z wersją 0.1.2 na tym samym Macu M5. W każdej kolumnie podano medi
 Przy poziomie 12 bufor pozycji wierszy w obu próbkach zmniejszył się ze 192 do 1,75 MiB. To pojemność struktur pomocniczych. Edytor nadal potrzebuje pamięci na treść, indeks węzłów, historię cofania i nowy stan podczas edycji. Ręczne rozwijanie poszczególnych gałęzi i filtr korzystają z odrębnej listy pozycji.
 
 [Skrypt pomiarowy](scripts/bench-tree.sh) uruchamia po jednej próbie na plik w profilu testowym z optymalizacją poziomu 3 dla `jsoncore` i `json-editor-app`. Do porównania użyto tego samego scenariusza na kodzie 0.1.2 oraz 0.1.3. Szczyt RSS zmierzono przez `/usr/bin/time -l` dla osobnego procesu testowego każdego pliku. Czasy operacji nie obejmują odczytu pliku, IPC, wyświetlania ani reakcji WebKit. Różnice rzędu pojedynczych milisekund mogą wynikać z obciążenia maszyny.
+
+### Próby z dużymi dokumentami przed 0.1.4
+
+Apple M5, 24 GB, macOS 27.0.1. Jedna próba na każdy plik, ten sam test `tree::bench::native_tree` z optymalizacją poziomu 3 jak powyżej, generator `jsongen pretty 485` i `jsongen minified 995`. Pomiary obejmują rdzeń i edycję pojedynczej wartości. Czas otwierania okna, odczyt pliku, IPC i renderowanie są poza pomiarem. RSS to szczyt pamięci procesu testowego.
+
+| Plik | Węzły | Indeks | Filtr łÓdź | Edycja | RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 503 369 073 B, z wcięciami | 25 866 659 | 1,58 s | 1,00 s | 1,42 s | 2,40 GB |
+| 996 568 258 B, jedna linia | 69 217 379 | 3,49 s | 2,87 s | 3,96 s | 4,13 GB |
+
+Rozmiar indeksu zależy od liczby węzłów. Porównanie dwóch plików wymaga jednoczesnego utrzymania obu dokumentów w pamięci. Wyniki nie obejmują M4 ani macOS 15.

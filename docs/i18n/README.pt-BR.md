@@ -6,9 +6,9 @@
 
 JSON Editor é um editor local para macOS voltado a respostas de APIs, configurações e dados exportados. Altere um valor diretamente na árvore e confira o resultado no texto. O índice em Rust aponta para o original e preserva os dígitos dos campos vizinhos, a ordem e as chaves repetidas.
 
-**Versão preliminar · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Versão preliminar · 0.1.4**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Baixar para Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Baixar para Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.4/JSON-Editor-0.1.4-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Abra o DMG e arraste JSON Editor para Aplicativos. Verifique as atualizações em About. A Apple não notarizou esta versão e o macOS pode bloquear a abertura.
 
@@ -64,11 +64,11 @@ scripts/bundle-macos.sh
 
 **Exploração.** Filtre a árvore, adicione marcadores e pesquise `$.probes[*].name`. Há suporte parcial a JSONPath. Use o jq local ou filtre uma tabela e exporte o CSV na ordem exibida.
 
-**Validação.** Escolha um JSON Schema local, um dos quatro incluídos ou baixe um esquema do SchemaStore. As referências são internas ao esquema. Gere tipos TypeScript e modelos Swift Codable com base em um exemplo.
+**Validação.** Escolha um JSON Schema local, um dos quatro incluídos ou baixe um esquema do SchemaStore. As referências locais podem abrir arquivos JSON na pasta do esquema e nas subpastas. Gere tipos TypeScript e modelos Swift Codable com base em um exemplo.
 
 **Formatos.** JSON, JSONC, JSON5 e JSON Lines têm regras próprias. Edite o texto em YAML, TOML e XML com uma árvore somente para leitura. Inspecione JSON dentro de strings, datas Unix e Base64.
 
-**Histórico.** Compare abas, arquivo em disco, Git HEAD ou até 100 versões locais. Use ⌘S para gravar a versão restaurada. A comparação de dados mostra até 200 diferenças.
+**Histórico.** Compare abas, arquivo em disco, Git HEAD ou até 100 versões locais. Use ⌘S para gravar a versão restaurada. A comparação de dados mostra até 200 diferenças por página.
 
 O editor salva rascunhos enquanto você digita. Se um rascunho estiver corrompido, ele tenta recuperar a aba da cópia local anterior da sessão. Confira o aviso e o texto recuperado antes de salvar.
 

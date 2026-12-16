@@ -425,6 +425,23 @@ export function DocumentView({ session, persistView, openJson, ref, initialInfo,
     }
   }, [docId, editable, onShowTree, track]);
 
+  useEffect(() => {
+    if (!active || source) return;
+    const switchPane = (e: KeyboardEvent) => {
+      if (e.key !== "F6" || e.altKey || e.ctrlKey || e.metaKey ||
+        document.querySelector('dialog[open], [aria-modal="true"], [role="menu"]')) return;
+      e.preventDefault();
+      const tree = () => document.getElementById("tree-"+docId);
+      if (tree()?.contains(document.activeElement) && editable && showText) editor.current?.focus();
+      else {
+        if (!showTree) onShowTree();
+        requestAnimationFrame(() => tree()?.focus());
+      }
+    };
+    window.addEventListener("keydown",switchPane);
+    return () => window.removeEventListener("keydown",switchPane);
+  },[active, docId, editable, onShowTree, showText, showTree, source]);
+
   const history = useCallback((direction: HistoryAction) => {
     if (editable) editor.current?.history(direction);
     else if (direction === "undo" ? info.canUndo : info.canRedo) {

@@ -1,3 +1,4 @@
+import { useModal } from "./useModal";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -66,12 +67,13 @@ interface ConfirmProps {
 
 /** Three-way question asked before unsaved work would be lost. */
 export function ConfirmDialog({ title, body, confirm, discard, cancel, onConfirm, onDiscard, onCancel }: ConfirmProps) {
+  const modal = useModal<HTMLDivElement>();
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/25"
       onKeyDown={(e) => e.key === "Escape" && onCancel()}
     >
-      <div role="alertdialog" aria-label={title} className="w-[380px] rounded-xl border border-border bg-raised p-5 shadow-2xl">
+      <div ref={modal} tabIndex={-1} aria-modal="true" role="alertdialog" aria-label={title} className="w-[380px] rounded-xl border border-border bg-raised p-5 shadow-2xl">
         <div className="text-[14px] font-semibold">{title}</div>
         <div className="mt-1.5 text-muted">{body}</div>
         <div className="mt-5 flex justify-end gap-2">

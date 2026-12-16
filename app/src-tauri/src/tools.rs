@@ -74,10 +74,7 @@ fn local_schema(path: &str) -> Result<serde_json::Value, String> {
         "store:tsconfig.json" => include_bytes!("../schemas/tsconfig.json"),
         "store:.babelrc" => include_bytes!("../schemas/babelrc.json"),
         "store:.eslintrc" => include_bytes!("../schemas/eslintrc.json"),
-        _ => {
-            let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-            return serde_json::from_slice(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes)).map_err(|e| e.to_string());
-        }
+        _ => return schema_files::load(std::path::Path::new(path)),
     };
     // Omit optional third-party tool schemas from the offline set.
     fn local_only(node: &mut serde_json::Value) {
@@ -98,8 +95,8 @@ fn local_schema(path: &str) -> Result<serde_json::Value, String> {
 }
 
 #[tauri::command]
-pub fn schema_source(path: String) -> Result<serde_json::Value, String> {
-    local_schema(&path)
+pub async fn schema_source(path: String) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || local_schema(&path)).await.map_err(|e| e.to_string())?
 }
 
 #[test]
@@ -315,81 +312,6 @@ pub async fn table(
     .map_err(|e| e.to_string())?
 }
 
-pub fn text_diff(a: &Open, b: &Open) -> DiffResult {
-    // CodeMirror uses LF internally. Normalize previews from history and Git as well.
-    fn normalized(open: &Open) -> Cow<'_, str> {
-        let bytes = open.doc.src();
-        let text = String::from_utf8_lossy(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes));
-        if text.contains("\r\n") {
-            Cow::Owned(text.replace("\r\n", "\n"))
-        } else {
-            text
-        }
-    }
-    let left = normalized(a);
-    let right = normalized(b);
-    let diff = similar::TextDiff::configure()
-        .timeout(std::time::Duration::from_secs(2))
-        .diff_lines(&left, &right);
-    let mut out = DiffResult {
-        revisions:(a.revision,b.revision),
-        rows: vec![],
-        added: 0,
-        removed: 0,
-        changed: 0,
-        ranges: vec![],
-    };
-    let side = |open: &Open, line: usize| {
-        let offset = open.lines.range(line, 1).start as u32;
-        Hit {
-            id: open.doc.node_at(offset).unwrap_or(0),
-            line,
-            column: 0,
-            path: format!("{}", line + 1),
-            in_key: false,
-            kind: "line",
-            preview: clip(
-                open.line_bytes(line)
-                    .strip_suffix(b"\n")
-                    .unwrap_or(open.line_bytes(line)),
-                MAX_LINE_BYTES,
-            ),
-        }
-    };
-    for op in diff.ops() {
-        if op.tag() == similar::DiffTag::Equal {
-            continue;
-        }
-        let (old, new) = (op.old_range(), op.new_range());
-        // The gutter only needs compact ranges, independent of the preview limit.
-        out.ranges.push((new.start, new.end.max(new.start + 1)));
-        let pairs = old.len().min(new.len());
-        out.changed += pairs;
-        out.added += new.len() - pairs;
-        out.removed += old.len() - pairs;
-        for i in 0..old
-            .len()
-            .max(new.len())
-            .min(MAX_SEARCH_HITS - out.rows.len())
-        {
-            out.rows.push(DiffRow {
-                insertion: None,
-                line_insert: Some(if i >= old.len() { old.end } else { new.end }),
-                kind: if i >= old.len() {
-                    "added"
-                } else if i >= new.len() {
-                    "removed"
-                } else {
-                    "changed"
-                },
-                before: (i < old.len()).then(|| side(a, old.start + i)),
-                after: (i < new.len()).then(|| side(b, new.start + i)),
-            });
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -465,13 +387,13 @@ mod tests {
     fn line_diff_matches_editor_line_endings() {
         let a = Open::new(b"\xEF\xBB\xBF[1,\r\n2]".to_vec(), false);
         let b = Open::new(b"[1,\n2]".to_vec(), true);
-        assert!(text_diff(&a, &b).rows.is_empty());
+        assert!(line_diff::compare(&a, &b, 0).rows.is_empty());
     }
     #[test]
     fn line_diff_includes_whitespace() {
         let a = Open::new(b"[1,\n2]".to_vec(), true);
         let b = Open::new(b"[1,\n 2]".to_vec(), true);
-        let d = text_diff(&a, &b);
+        let d = line_diff::compare(&a, &b, 0);
         assert_eq!(d.changed, 1);
         assert_eq!(d.ranges, [(1, 2)]);
         assert_eq!(d.rows[0].after.as_ref().unwrap().line, 1);

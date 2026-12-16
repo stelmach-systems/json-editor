@@ -1,3 +1,4 @@
+import { useModal } from "./useModal";
 import { useEffect, useRef, useState } from "react";
 import { search, type Hit, type SearchArea, type Scope, type SearchResult } from "../api";
 import type { Strings } from "../i18n";
@@ -17,6 +18,7 @@ interface Props {
 
 /** Quick open for elements: text search over keys and values, or JSONPath. */
 export function SearchPanel({ doc, area, t, onPick, onExtract, onClose }: Props) {
+  const modal = useModal<HTMLDivElement>();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("auto");
   const [restricted, setRestricted] = useState(false);
@@ -62,7 +64,7 @@ export function SearchPanel({ doc, area, t, onPick, onExtract, onClose }: Props)
   return (
     <div className="fixed inset-0 z-40 flex justify-center bg-black/25 pt-20" onMouseDown={onClose}>
       <div
-        role="dialog"
+        ref={modal} tabIndex={-1} aria-modal="true" role="dialog"
         onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
         aria-label={t.goTo}
         className="flex h-fit max-h-[70vh] w-[680px] max-w-[92vw] flex-col overflow-hidden rounded-xl border border-border bg-raised shadow-2xl"
@@ -70,7 +72,9 @@ export function SearchPanel({ doc, area, t, onPick, onExtract, onClose }: Props)
       >
         <input
           ref={input}
-          autoFocus
+          autoFocus role="combobox" aria-label={t.goTo} aria-autocomplete="list"
+          aria-expanded={hits.length > 0} aria-controls={hits.length ? "SearchPanel-list" : undefined}
+          aria-activedescendant={hits[index] ? "SearchPanel-"+index : undefined}
           value={query}
           spellCheck={false}
           placeholder={scope === "auto" ? t.searchPlaceholder : t.scopeTips[scope]}
@@ -79,7 +83,7 @@ export function SearchPanel({ doc, area, t, onPick, onExtract, onClose }: Props)
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
               e.preventDefault();
-              setIndex((i) => Math.min(i + 1, hits.length - 1));
+              setIndex((i) => Math.max(0, Math.min(i + 1, hits.length - 1)));
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
               setIndex((i) => Math.max(i - 1, 0));
@@ -111,11 +115,11 @@ export function SearchPanel({ doc, area, t, onPick, onExtract, onClose }: Props)
         ) : hits.length === 0 ? (
           <div className="px-4 py-3 text-muted">{t.noResults}</div>
         ) : (
-          <div ref={list} className="min-h-0 flex-1 overflow-auto py-1 font-mono text-[12px]" role="listbox">
+          <div ref={list} className="min-h-0 flex-1 overflow-auto py-1 font-mono text-[12px]" id="SearchPanel-list" aria-label={t.goTo} role="listbox">
             {hits.map((hit, i) => (
               <div
-                key={`${hit.id}-${hit.inKey ? "k" : "v"}`}
-                role="option"
+                key={`${i}-${hit.id}-${hit.inKey ? "k" : "v"}`}
+                id={"SearchPanel-"+i} role="option"
                 aria-selected={i === index}
                 className={`flex items-baseline gap-3 px-4 py-1 whitespace-nowrap ${i === index ? "bg-accent-soft" : ""}`}
                 onMouseMove={() => setIndex(i)}

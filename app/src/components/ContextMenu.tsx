@@ -14,6 +14,12 @@ export function ContextMenu({ x, y, entries, onClose }: Props) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [pos, setPos] = useState({ left: x, top: y });
 
+  useLayoutEffect(() => {
+    const previous = document.activeElement;
+    ref.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
+    return () => { if (previous instanceof HTMLElement) previous.focus({preventScroll:true}); };
+  }, []);
+
   // Keep the menu inside the window.
   useLayoutEffect(() => {
     const el = ref.current;
@@ -46,6 +52,14 @@ export function ContextMenu({ x, y, entries, onClose }: Props) {
     <div
       ref={ref}
       role="menu"
+      onKeyDown={e => {
+        if (!["ArrowDown","ArrowUp","Home","End","Tab"].includes(e.key)) return;
+        e.preventDefault();
+        const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled"));
+        const i = items.indexOf(document.activeElement as HTMLButtonElement);
+        const delta = e.key === "ArrowUp" || e.shiftKey ? -1 : 1;
+        items[e.key === "Home" ? 0 : e.key === "End" ? items.length-1 : (i+delta+items.length)%items.length]?.focus();
+      }}
       className="fixed z-50 min-w-48 rounded-lg border border-border bg-raised py-1 text-[12px] shadow-xl"
       style={pos}
       onContextMenu={(e) => e.preventDefault()}

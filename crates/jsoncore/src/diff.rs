@@ -167,6 +167,7 @@ struct Run<'d> {
     b: &'d Document,
     ha: Vec<u64>,
     hb: Vec<u64>,
+    offset: usize,
     limit: usize,
     out: Diff,
 }
@@ -178,7 +179,7 @@ impl Run<'_> {
             ChangeKind::Removed => self.out.removed += 1,
             ChangeKind::Changed => self.out.changed += 1,
         }
-        if self.out.changes.len() < self.limit {
+        if self.out.total() > self.offset && self.out.changes.len() < self.limit {
             self.out.changes.push(Change { kind, a, b, insertion: None });
         }
     }
@@ -305,7 +306,13 @@ impl Run<'_> {
 /// Differences that turn `a` into `b`. At most `limit` are listed; the
 /// counters cover all of them.
 pub fn diff(a: &Document, b: &Document, limit: usize) -> Diff {
-    let mut run = Run { a, b, ha: hashes(a), hb: hashes(b), limit, out: Diff::default() };
+    diff_page(a,b,0,limit)
+}
+
+/// Return a bounded page without allocating the changes on earlier pages.
+pub fn diff_page(a: &Document, b: &Document, offset: usize, limit: usize) -> Diff {
+    if a.src() == b.src() && a.dialect == b.dialect { return Diff::default(); }
+    let mut run = Run { a, b, ha: hashes(a), hb: hashes(b), offset, limit, out: Diff::default() };
     match (a.root(), b.root()) {
         (Some(x), Some(y)) => run.pair(x, y, 0),
         (Some(x), None) => run.push(ChangeKind::Removed, Some(x), None),
@@ -369,6 +376,17 @@ mod tests {
     fn a_changed_element_is_descended_into() {
         let changes = run(r#"[{"id": 1, "n": "a"}, {"id": 2}]"#, r#"[{"id": 1, "n": "b"}, {"id": 2}]"#);
         assert_eq!(changes, vec![(ChangeKind::Changed, "\"a\"".into(), "\"b\"".into())]);
+    }
+
+    #[test]
+    fn later_page_keeps_totals_and_insertion_points() {
+        let a = Document::parse("[1,4]");
+        let b = Document::parse("[1,2,3,4]");
+        let page = diff_page(&a, &b, 1, 1);
+        assert_eq!(page.total(), 2);
+        assert_eq!(page.changes.len(), 1);
+        assert_eq!(page.changes[0].b, Some(3));
+        assert_eq!(page.changes[0].insertion, Some((0,Some(2))));
     }
 
     #[test]

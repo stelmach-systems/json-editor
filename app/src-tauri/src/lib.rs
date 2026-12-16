@@ -14,6 +14,8 @@ mod exchange;
 mod paging;
 mod overview;
 mod catalog;
+mod schema_files;
+mod line_diff;
 mod paths;
 mod tree_edit;
 mod undo;
@@ -63,6 +65,7 @@ struct Open {
     state_id: u32,
     draft_hash: std::sync::OnceLock<String>,
     wide_counts: std::sync::Mutex<HashMap<NodeId, usize>>,
+    array_positions: std::sync::Mutex<HashMap<NodeId, Vec<NodeId>>>,
     columns: columns::Columns,
     tree: std::sync::Mutex<tree::Projection>,
     grid: std::sync::Mutex<Option<tools::Grid>>,
@@ -145,8 +148,27 @@ impl Open {
         let revision = NEXT.fetch_add(1, Ordering::Relaxed);
         Open {
             doc, warnings, lines, wraps, editable, tree_editable: editable, revision, state_id: revision,
-            columns: Default::default(), wide_counts: Default::default(), draft_hash: Default::default(), history: Default::default(), focus: None, tree: Default::default(), grid: Default::default(),
+            columns: Default::default(), wide_counts: Default::default(), array_positions: Default::default(), draft_hash: Default::default(), history: Default::default(), focus: None, tree: Default::default(), grid: Default::default(),
         }
+    }
+
+    // A results page may request hundreds of paths near the end of one array.
+    // Index every 512th sibling once per revision, keeping small arrays cheap.
+    fn sibling_index(&self, id: NodeId) -> Option<usize> {
+        const STEP: usize = 512;
+        let parent = self.doc.node(id).parent;
+        if parent == NONE || id - parent < 4096 { return self.doc.index_in_parent(id); }
+        let Ok(mut cache) = self.array_positions.lock() else { return self.doc.index_in_parent(id); };
+        if cache.len() >= 128 && !cache.contains_key(&parent) { cache.clear(); }
+        let positions = cache.entry(parent).or_insert_with(|| self.doc.children(parent).step_by(STEP).collect());
+        let block = positions.partition_point(|&item| item <= id).checked_sub(1)?;
+        let mut current = positions[block];
+        let mut index = block * STEP;
+        while current < id {
+            current = self.doc.node(current).next;
+            index += 1;
+        }
+        (current == id).then_some(index)
     }
 
     fn child_count(&self, id: NodeId) -> usize {
@@ -655,7 +677,7 @@ fn crumbs(open: &Open, node: NodeId) -> Vec<Crumb> {
                 "$".to_string()
             } else {
                 key_label(open, id).unwrap_or_else(|| {
-                    open.doc.index_in_parent(id).map_or_else(|| "?".to_string(), |i| i.to_string())
+                    open.sibling_index(id).map_or_else(|| "?".to_string(), |i| i.to_string())
                 })
             };
             Crumb { id, label }
@@ -683,7 +705,7 @@ fn path_formats(doc: DocId, node: NodeId, state: State<'_, AppState>) -> Result<
         .skip(1)
         .map(|id| match key_value(&open, id) {
             Some(key) => paths::Segment::Key(key),
-            None => paths::Segment::Index(open.doc.index_in_parent(id).unwrap_or(0)),
+            None => paths::Segment::Index(open.sibling_index(id).unwrap_or(0)),
         })
         .collect();
     Ok(paths::formats(&segments))
@@ -716,7 +738,15 @@ fn node_text(doc: DocId, node: NodeId, state: State<'_, AppState>) -> Result<Str
 async fn tree_edit(doc: DocId, revision: u32, op: tree_edit::TreeOp, state: State<'_, AppState>) -> Result<tree_edit::Transaction, String> {
     let open = state.get(doc)?;
     if !open.editable || open.revision != revision { return Err("treeBusy".into()); }
-    tauri::async_runtime::spawn_blocking(move || Ok(tree_edit::plan(&open.doc, &op)?.into_editor(&open.doc)))
+    let source = versions::transfer_source(&op, &state)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let op = versions::prepare(op, source, &open)?;
+        let plan = match op {
+            tree_edit::TreeOp::Prepared(plan) => plan,
+            _ => tree_edit::plan(&open.doc, &op)?,
+        };
+        Ok(plan.into_editor(&open.doc))
+    })
         .await.map_err(|e|e.to_string())?
 }
 
@@ -945,17 +975,18 @@ struct DiffResult {
     removed: usize,
     changed: usize,
     ranges: Vec<(usize, usize)>,
+    positional: bool,
 }
 
 /// Compares two open documents by structure: formatting and key order are
 /// not differences.
 #[tauri::command]
-async fn compare(before: DocId, after: DocId, textual: bool, state: State<'_, AppState>) -> Result<DiffResult, String> {
+async fn compare(before: DocId, after: DocId, textual: bool, offset: usize, state: State<'_, AppState>) -> Result<DiffResult, String> {
     let a = state.get(before)?;
     let b = state.get(after)?;
     tauri::async_runtime::spawn_blocking(move || {
-        if textual || a.doc.dialect.source_only() || b.doc.dialect.source_only() { return tools::text_diff(&a, &b); }
-        let diff = jsoncore::diff(&a.doc, &b.doc, MAX_SEARCH_HITS);
+        if textual || a.doc.dialect.source_only() || b.doc.dialect.source_only() { return line_diff::compare(&a, &b, offset); }
+        let diff = jsoncore::diff_page(&a.doc, &b.doc, offset, MAX_SEARCH_HITS);
         let side = |open: &Open, id: Option<NodeId>| id.map(|id| make_hit(open, id, false, member_anchor(open, id)));
         DiffResult {
             revisions:(a.revision,b.revision),
@@ -977,6 +1008,7 @@ async fn compare(before: DocId, after: DocId, textual: bool, state: State<'_, Ap
             added: diff.added,
             removed: diff.removed,
             changed: diff.changed,
+            positional: false,
             ranges: vec![],
         }
     })
@@ -1143,7 +1175,7 @@ pub fn run() {
             path_at,
             tree::tree_page,
             tree::tree_stats,
-            versions::open_disk, versions::merge_text, versions::change_large,
+            versions::open_disk, versions::change_large,
             versions::open_git,
             versions::snapshot_text,
             tools::table,
@@ -1185,6 +1217,15 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paths_near_array_end_reuse_sparse_positions() {
+        let open = Open::new(format!("[{}0]", "[1,2],".repeat(10_000)).into_bytes(), false);
+        for i in [9_999, 9_000, 8_192, 10_000] {
+            assert_eq!(open.sibling_index(1 + i * 3), Some(i as usize));
+        }
+        assert_eq!(open.array_positions.lock().unwrap()[&0].len(), 20);
+    }
 
     #[test]
     fn clip_respects_utf8_boundaries() {

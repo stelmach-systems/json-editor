@@ -8,9 +8,9 @@ Find a value in a tree, edit it in place and see exactly what changed in the sou
 
 The Rust index points into the original text. Change a single boolean and the surrounding document keeps its spelling, from a 16-digit ID to the trailing zero in `2.370`. You can even inspect two keys with the same name.
 
-**Development preview · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
+**Development preview · 0.1.4**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
 
-**[Download for Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Download for Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.4/JSON-Editor-0.1.4-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Open the DMG and drag JSON Editor to Applications. Use About to check for future updates.
 
@@ -68,13 +68,15 @@ scripts/bundle-macos.sh
 
 ### Explore an unfamiliar response
 
+Press F6 to move between the editor and tree. Use arrows to navigate, Enter to edit a value or toggle a branch, F2 to rename a key and Shift+F10 to open the context menu. In ⌘P, try `$.probes[::-1].name` for reverse order or `$.probes[?(@.online == true && @.name)].name` to combine conditions.
+
 Filter the tree without losing ancestor context or array indices. Bookmark a path, navigate the minimap or look up the largest branches in statistics. Try `$.probes[*].name` in ⌘P or `.probes[] | select(.online) | .name` with the system jq in Tools. The first example returns both names. The second selects only Io in the original file.
 
 Open an array of objects as a table. Filter and sort columns, jump back to a source row or export CSV in the displayed order. The table shows up to 256 columns and 100 rows per page.
 
 ### Validate, inspect and generate
 
-Choose a local JSON Schema, use one of four bundled schemas, or explicitly download a schema from the searchable [SchemaStore catalog](app/src-tauri/schemas/README.md). Follow validation errors to the field and see descriptions, enum choices and defaults while typing. References resolve within the same schema.
+Choose a local JSON Schema, use one of four bundled schemas, or explicitly download a schema from the searchable [SchemaStore catalog](app/src-tauri/schemas/README.md). Follow validation errors to the field and see descriptions, enum choices and defaults while typing. For local schemas, validation and suggestions follow relative `$ref` links like `types/address.json#/$defs/City` under the selected folder. The limit is 32 files and 8 MiB total. References never trigger downloads.
 
 Inspect Unix timestamps, colors, Base64 and JWT payloads locally. JWT decoding does not verify signatures. Open escaped JSON inside a string, edit it and write it back. Generate a schema, TypeScript definitions or Swift Codable models from an example and review the inferred types.
 
@@ -91,6 +93,8 @@ Inspect Unix timestamps, colors, Base64 and JWT payloads locally. JWT decoding d
 Import an HTTP(S) GET from a URL or a supported curl command. The importer parses the command without launching a shell. Custom headers require HTTPS and disable redirect following.
 
 ### Review and recover
+
+In ⌘D, focus the list and use ↑ or ↓ to select a difference. Enter opens it. ⌥← and ⌥→ apply it to the left or right tab. Review before saving. For large changes, Lines may compare by position and displays a notice. A line or incoming value can be up to 64 MiB, subject to the target editor limit.
 
 Atomic saves check for external edits and preserve line endings and the BOM. Compare tabs, the file on disk, a local Git HEAD or up to 100 distinct saved versions per file. Restoring a snapshot changes the editor buffer. Press ⌘S to write it to disk. Git integration reads the local repository without staging or committing files.
 
@@ -168,7 +172,7 @@ For subsequent releases choose **About → Check for updates → Download**. Sav
 
 **What should I double-check?**
 
-JSONPath implements a subset of the syntax. Data comparison lists up to 200 differences and uses the first occurrence of a repeated key. Use Lines to review duplicates. External transformations such as jq can round numbers. Check large identifiers before exporting.
+JSONPath implements a subset of the syntax. Data comparison shows 200 differences per page and uses the first occurrence of a repeated key. Use Lines to review duplicates. External transformations such as jq can round numbers. Check large identifiers before exporting.
 
 ## Project and license
 

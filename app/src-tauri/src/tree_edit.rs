@@ -9,6 +9,17 @@ use std::collections::HashSet;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum TreeOp {
+    Transfer {
+        source: super::DocId,
+        revision: u32,
+        line: bool,
+        from: Option<usize>,
+        to: usize,
+        replace: bool,
+        before: Option<NodeId>,
+    },
+    #[serde(skip)]
+    Prepared(Plan),
     Repair,
     Layout {
         minify: bool,

@@ -58,10 +58,21 @@ export function Tooltips() {
     return () => observer.disconnect();
   }, [anchor]);
 
+  useLayoutEffect(() => {
+    if (!anchor || !bubble.current) return;
+    const old = anchor.getAttribute("aria-describedby");
+    const id = "control-tooltip";
+    anchor.setAttribute("aria-describedby", old ? old + " " + id : id);
+    return () => {
+      if (old) anchor.setAttribute("aria-describedby",old);
+      else anchor.removeAttribute("aria-describedby");
+    };
+  },[anchor]);
+
   const label = anchor?.dataset.tip || anchor?.getAttribute("aria-label");
   if (!anchor || !label) return null;
   const tip = (
-    <div ref={bubble} role="tooltip"
+    <div ref={bubble} id="control-tooltip" role="tooltip"
       className="pointer-events-none fixed z-[100] flex max-w-[min(320px,90vw)] items-center gap-2 rounded-md border border-border bg-text px-2.5 py-1.5 text-xs leading-4 text-bg shadow-lg">
       <span className="break-words">{label}</span>
       {anchor.dataset.shortcut && <kbd className="shrink-0 rounded bg-bg/15 px-1 font-sans tracking-wide">{anchor.dataset.shortcut}</kbd>}

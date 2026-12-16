@@ -83,6 +83,7 @@ export type TreeOp =
   | { op: "repair" }
   | { op: "layout"; minify: boolean; indent?: string }
   | { op: "merge"; node: number; before?: number | null; key?: string | null; value: string; replace: boolean }
+  | { op: "transfer"; source: number; revision: number; from: number | null; to: number; line: boolean; replace: boolean; before?: number | null }
   | { op: "bulk"; operation: BulkOp }
   | { op: "add"; node: number; key: string | null; value: string }
   | { op: "move"; nodes: number[]; target?: number; placement: DropPosition | "up" | "down" }
@@ -163,10 +164,11 @@ export interface DiffResult {
   removed: number;
   changed: number;
   ranges: [number, number][];
+  positional: boolean;
 }
 
 /** Structural differences that turn document `before` into `after`. */
-export const compare = (before: number, after: number, textual: boolean) => invoke<DiffResult>("compare", { before, after, textual });
+export const compare = (before: number, after: number, textual: boolean, offset: number) => invoke<DiffResult>("compare", { before, after, textual, offset });
 
 export interface Version {
   changes: number | null;

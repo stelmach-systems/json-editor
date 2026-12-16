@@ -152,6 +152,7 @@ pub fn change(
                 Arc::new(Step {
                     target: old.state_id,
                     plan: match op {
+                        tree_edit::TreeOp::Prepared(plan) => plan,
                         tree_edit::TreeOp::Layout { minify, indent } => {
                             layout(&old.doc, minify, indent)?
                         }

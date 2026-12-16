@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4 · Queries, comparison and keyboard navigation
+
+- Select multiple fields and indices, use stepped or reversed slices, and combine JSONPath filter conditions.
+- Follow relative JSON Schema references in local folders for validation and completion. Support tuple hints, required field ranking and nullable values.
+- Page through structural and line differences. Merge a line or value using revision checks and undo. Reuse line indexes and sparse array positions in large files.
+- Navigate the tree with F6 and arrow keys. Use the context menu and comparison panel from the keyboard. Improve dialog focus, result announcements and tooltip descriptions.
+- See [measurements on 503 MB and 997 MB datasets](SPEC.md#próby-z-dużymi-dokumentami-przed-014). This development preview has no Apple notarization.
+
 ## 0.1.3 · Large documents
 
 - Expand trees by depth using checkpoints every 512 rows. Manual expansion and filters use compact row positions.

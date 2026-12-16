@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+# Prefer the installed app so a build doesn't start a second session on the same files.
+root="$(cd "$(dirname "$0")/.." && pwd)"
+for bundle in "/Applications/JSON Editor.app" "$HOME/Applications/JSON Editor.app" "$root/target/release/bundle/macos/JSON Editor.app"; do
+  [ -x "$bundle/Contents/MacOS/json-editor-app" ] || continue
+  if [ "$#" -eq 1 ] && [ "$1" = "--print-app" ]; then
+    printf '%s\n' "$bundle"
+    exit 0
+  fi
+  exec /usr/bin/open -a "$bundle" -- "$@"
+done
+printf '%s\n' 'Nie znaleziono JSON Editor. Zainstaluj aplikację lub wykonaj scripts/bundle-macos.sh.' >&2
+exit 1

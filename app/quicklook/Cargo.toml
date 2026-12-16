@@ -1,0 +1,14 @@
+[package]
+name = "json-preview"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+name = "preview"
+path = "index.rs"
+crate-type = ["staticlib"]
+
+[dependencies]
+jsoncore = { path = "../../crates/jsoncore" }

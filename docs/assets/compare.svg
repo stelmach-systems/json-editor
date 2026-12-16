@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="348" viewBox="0 0 1280 348" role="img">
+<title>One changed value in data comparison. Europa goes from false to true.</title>
+<rect x="0" y="0" width="1280" height="348" rx="18" fill="#0a1a2b" opacity="1"/>
+<rect x="35" y="30" width="1210" height="284" rx="12" fill="#1b1e24" opacity="1"/>
+<rect x="35" y="91" width="1210" height="171" rx="0" fill="#15171c" opacity="1"/>
+<text x="67" y="70" font-size="24" fill="#f1f8fb" font-family="Helvetica Neue, Arial, sans-serif" font-weight="600" >Compare</text>
+<rect x="218" y="43" width="86" height="36" rx="7" fill="#283e61" opacity="1"/>
+<text x="240" y="68" font-size="18" fill="#abd0ff" font-family="Helvetica Neue, Arial, sans-serif" font-weight="600" >Data</text>
+<text x="323" y="68" font-size="18" fill="#a4afc0" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400" >Lines</text>
+<text x="884" y="68" font-size="18" fill="#7cddb2" font-family="Menlo, Consolas, monospace" font-weight="400" >+0</text>
+<text x="954" y="68" font-size="18" fill="#ff939c" font-family="Menlo, Consolas, monospace" font-weight="400" >−0</text>
+<text x="1024" y="68" font-size="18" fill="#ffc448" font-family="Menlo, Consolas, monospace" font-weight="400" >~1</text>
+<path d="M1171 66l8 -8 8 8M1203 58l8 8 8 -8" stroke="#a4afc0" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2.4" opacity="1"/>
+<text x="67" y="129" font-size="22" fill="#f1f8fb" font-family="Menlo, Consolas, monospace" font-weight="400" >orbit.json</text>
+<text x="685" y="129" font-size="22" fill="#f1f8fb" font-family="Menlo, Consolas, monospace" font-weight="400" >orbit-next.json</text>
+<path d="M35 150h1210M35 91h1210M35 262h1210M640 91v59M640 207v55" stroke="#333b47" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.5" opacity="1"/>
+<text x="67" y="186" font-size="21" fill="#8ebdfc" font-family="Menlo, Consolas, monospace" font-weight="400" >$.probes[1].online</text>
+<text x="685" y="186" font-size="21" fill="#8ebdfc" font-family="Menlo, Consolas, monospace" font-weight="400" >$.probes[1].online</text>
+<rect x="35" y="208" width="604" height="53" rx="0" fill="#392329" opacity="1"/>
+<rect x="641" y="208" width="604" height="53" rx="0" fill="#17352f" opacity="1"/>
+<rect x="35" y="208" width="5" height="53" rx="0" fill="#ff939c" opacity="1"/>
+<rect x="641" y="208" width="5" height="53" rx="0" fill="#7cddb2" opacity="1"/>
+<text x="67" y="241" font-size="24" fill="#ff939c" font-family="Menlo, Consolas, monospace" font-weight="400" >−  false</text>
+<text x="685" y="241" font-size="24" fill="#7cddb2" font-family="Menlo, Consolas, monospace" font-weight="400" >+  true</text>
+<circle cx="640" cy="181" r="20" fill="#333b47" opacity="1"/>
+<path d="M630 181h20m-8 -8l8 8 -8 8" stroke="#f1f8fb" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2" opacity="1"/>
+<text x="67" y="297" font-size="18" fill="#a4afc0" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >1 change</text>
+<text x="1074" y="297" font-size="17" fill="#a4afc0" font-family="Menlo, Consolas, monospace" font-weight="400" >1 / 1</text>
+</svg>

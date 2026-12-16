@@ -1,0 +1,20 @@
+[package]
+name = "jsoncore"
+version = "0.1.0"
+edition = "2021"
+description = "Lossless, error-tolerant JSON index for large documents"
+license = "MIT"
+
+[dependencies]
+memchr = "2"
+unicode-ident = "1"
+
+[dev-dependencies]
+
+[[bin]]
+name = "jsongen"
+path = "src/bin/gen.rs"
+
+[[bin]]
+name = "jsonbench"
+path = "src/bin/bench.rs"

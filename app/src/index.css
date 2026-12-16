@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Every colour in the interface comes from here, so a theme
+ * is changed in one place. `data-theme` is set by src/theme.ts; without it
+ * the system setting decides.
+ */
+:root {
+  --bg: #ffffff;
+  --panel: #f6f7f9;
+  --raised: #ffffff;
+  --border: #e2e5ea;
+  --text: #1c2026;
+  --muted: #6b7380;
+  --accent: #2f6feb;
+  --accent-soft: #e4edff;
+  --danger: #c62f3a;
+  --ok: #1a7f4b;
+  --warn: #9a6700;
+  --syn-key: #0b5cad;
+  --syn-string: #116329;
+  --syn-number: #9a4a00;
+  --syn-literal: #8250df;
+  --syn-punct: #6b7380;
+  --selection: #cfe0ff;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+:root[data-theme="dark"] {
+  --bg: #15171c;
+  --panel: #1b1e24;
+  --raised: #22262e;
+  --border: #2d323c;
+  --text: #e3e6eb;
+  --muted: #8b93a1;
+  --accent: #6ea0ff;
+  --accent-soft: #24345a;
+  --danger: #ff7b85;
+  --ok: #4fd08a;
+  --warn: #e3b341;
+  --syn-key: #79b8ff;
+  --syn-string: #8fd694;
+  --syn-number: #f2b272;
+  --syn-literal: #c4a1ff;
+  --syn-punct: #8b93a1;
+  --selection: #2c4a85;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-selection: var(--selection);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --font-mono: var(--mono);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+
+.selectable {
+  user-select: text;
+  cursor: text;
+}
+
+.syn-key { color: var(--syn-key); }
+.syn-string { color: var(--syn-string); }
+.syn-number { color: var(--syn-number); }
+.syn-literal { color: var(--syn-literal); }
+.syn-punct { color: var(--syn-punct); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.toast {
+  animation: toast-in 160ms ease-out;
+}
+
+.toolbar button { flex-shrink: 0; }
+.toolbar button[aria-pressed="true"] { background: var(--accent-soft); }
+@media (max-width: 965px) {
+  .toolbar { gap: 1px; }
+  .toolbar button { padding-inline: 6px; }
+}

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="276" viewBox="0 0 1280 276" role="img">
+<title>Three ways to refer to the same nested field.</title>
+<defs>
+<linearGradient id="bg" x2="1" y2="0.5">
+<stop stop-color="#081624"/>
+<stop offset="1" stop-color="#102c42"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop stop-color="#129098" stop-opacity=".29"/>
+<stop offset="1" stop-color="#108699" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+<circle cx="2" cy="2" r="1.45" fill="#91d3ea" opacity=".21"/>
+</pattern>
+</defs>
+<rect x="0" y="0" width="1280" height="276" rx="18" fill="#112334" opacity="1"/>
+<rect x="0" y="0" width="1280" height="276" rx="18" fill="url(#grid)" opacity="0.23"/>
+<text x="59" y="82" font-size="31" fill="#f1f8fb" font-family="Menlo, Consolas, monospace" font-weight="600" >"online"</text>
+<text x="59" y="129" font-size="31" fill="#48e1da" font-family="Menlo, Consolas, monospace" font-weight="400" >true</text>
+<text x="59" y="224" font-size="19" fill="#98adbf" font-family="Menlo, Consolas, monospace" font-weight="400" >Europa</text>
+<path d="M194 119h94q18 0 18 18v48q0 17 17 17h74M306 147V79q0 -17 17 -17h74M306 132h91" stroke="#527e96" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2.5" opacity="1"/>
+<circle cx="194" cy="119" r="5" fill="#48e1da" opacity="1"/>
+<circle cx="397" cy="62" r="5" fill="#ffc448" opacity="1"/>
+<text x="430" y="70" font-size="23" fill="#c4d6e1" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >JSONPath</text>
+<text x="689" y="71" font-size="27" fill="#48e1da" font-family="Menlo, Consolas, monospace" font-weight="400" >$.probes[1].online</text>
+<circle cx="397" cy="132" r="5" fill="#ffc448" opacity="1"/>
+<text x="430" y="140" font-size="23" fill="#c4d6e1" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >JSON Pointer</text>
+<text x="689" y="141" font-size="27" fill="#48e1da" font-family="Menlo, Consolas, monospace" font-weight="400" >/probes/1/online</text>
+<circle cx="397" cy="202" r="5" fill="#ffc448" opacity="1"/>
+<text x="430" y="210" font-size="23" fill="#c4d6e1" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >jq</text>
+<text x="689" y="211" font-size="27" fill="#48e1da" font-family="Menlo, Consolas, monospace" font-weight="400" >.probes[1].online</text>
+</svg>

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="654" viewBox="0 0 1280 654" role="img">
+<title>Illustration of the same selected value in the text editor and a tree.</title>
+<rect x="0" y="0" width="1280" height="654" rx="18" fill="#d7e6ed" opacity="1"/>
+<rect x="43" y="43" width="1194" height="588" rx="15" fill="#172b4b" opacity="0.09"/>
+<rect x="40" y="28" width="1200" height="592" rx="14" fill="#fff" opacity="1"/>
+<rect x="40" y="28" width="1200" height="111" rx="14" fill="#f5f7fa" opacity="1"/>
+<rect x="40" y="112" width="1200" height="27" rx="0" fill="#f5f7fa" opacity="1"/>
+<circle cx="70" cy="57" r="7" fill="#ff6258" opacity="1"/>
+<circle cx="93" cy="57" r="7" fill="#febc37" opacity="1"/>
+<circle cx="116" cy="57" r="7" fill="#2dcc48" opacity="1"/>
+<text x="644" y="65" font-size="20" fill="#1c293c" font-family="Helvetica Neue, Arial, sans-serif" font-weight="600" text-anchor="middle">JSON Editor</text>
+<rect x="61" y="89" width="87" height="37" rx="7" fill="#2f6feb" opacity="1"/>
+<text x="81" y="114" font-size="18" fill="white" font-family="Helvetica Neue, Arial, sans-serif" font-weight="600" >Open</text>
+<text x="171" y="114" font-size="18" fill="#1c293c" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >New</text>
+<text x="242" y="114" font-size="18" fill="#1c293c" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >Save</text>
+<text x="334" y="114" font-size="18" fill="#1c293c" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >Format</text>
+<text x="440" y="114" font-size="18" fill="#1c293c" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >Minify</text>
+<text x="537" y="114" font-size="18" fill="#1c293c" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >Repair</text>
+<text x="962" y="114" font-size="18" fill="#1c293c" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >Compare</text>
+<text x="1100" y="114" font-size="18" fill="#1c293c" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >Commands</text>
+<rect x="40" y="139" width="1200" height="1" rx="0" fill="#d9dfe9" opacity="1"/>
+<rect x="40" y="140" width="1200" height="43" rx="0" fill="#f8f9fc" opacity="1"/>
+<rect x="40" y="140" width="175" height="43" rx="0" fill="white" opacity="1"/>
+<rect x="40" y="139" width="175" height="3" rx="0" fill="#2f6feb" opacity="1"/>
+<text x="66" y="169" font-size="18" fill="#1c293c" font-family="Menlo, Consolas, monospace" font-weight="400" >orbit.json</text>
+<text x="186" y="170" font-size="20" fill="#65748a" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400" >×</text>
+<text x="238" y="170" font-size="23" fill="#65748a" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400" >+</text>
+<path d="M40 183H1240M40 230H1240M746 230V568" stroke="#dce2e9" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.5" opacity="1"/>
+<text x="65" y="213" font-size="18" fill="#2f6feb" font-family="Menlo, Consolas, monospace" font-weight="400" >$  ›  probes  ›  [1]  ›  online</text>
+<text x="1074" y="212" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >6:35</text>
+<rect x="40" y="419" width="704" height="35" rx="0" fill="#f0f5ff" opacity="1"/>
+<rect x="497" y="419" width="60" height="35" rx="0" fill="#ccddff" opacity="1"/>
+<text x="69" y="268" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >1</text>
+<text x="110" y="268" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >{</text>
+<text x="69" y="303" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >2</text>
+<text x="110" y="303" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >&#160;&#160;</text>
+<text x="132.876" y="303" font-size="19" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >"mission"</text>
+<text x="235.81799999999998" y="303" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >:&#160;</text>
+<text x="258.69399999999996" y="303" font-size="19" fill="#116329" font-family="Menlo, Consolas, monospace" font-weight="400" >"Orbit"</text>
+<text x="338.76" y="303" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >,</text>
+<text x="69" y="338" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >3</text>
+<text x="110" y="338" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >&#160;&#160;</text>
+<text x="132.876" y="338" font-size="19" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >"id"</text>
+<text x="178.628" y="338" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >:&#160;</text>
+<text x="201.504" y="338" font-size="19" fill="#9a4a00" font-family="Menlo, Consolas, monospace" font-weight="400" >9007199254740993</text>
+<text x="384.51199999999994" y="338" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >,</text>
+<text x="69" y="373" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >4</text>
+<text x="110" y="373" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >&#160;&#160;</text>
+<text x="132.876" y="373" font-size="19" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >"probes"</text>
+<text x="224.38" y="373" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >:&#160;[</text>
+<text x="69" y="408" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >5</text>
+<text x="110" y="408" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >&#160;&#160;&#160;&#160;{&#160;</text>
+<text x="178.628" y="408" font-size="19" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >"name"</text>
+<text x="247.25599999999997" y="408" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >:&#160;</text>
+<text x="270.13199999999995" y="408" font-size="19" fill="#116329" font-family="Menlo, Consolas, monospace" font-weight="400" >"Io"</text>
+<text x="315.88399999999996" y="408" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >,&#160;</text>
+<text x="338.75999999999993" y="408" font-size="19" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >"online"</text>
+<text x="430.2639999999999" y="408" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >:&#160;</text>
+<text x="453.1399999999999" y="408" font-size="19" fill="#8250df" font-family="Menlo, Consolas, monospace" font-weight="400" >true</text>
+<text x="498.8919999999999" y="408" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >&#160;},</text>
+<text x="69" y="443" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >6</text>
+<text x="110" y="443" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >&#160;&#160;&#160;&#160;{&#160;</text>
+<text x="178.628" y="443" font-size="19" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >"name"</text>
+<text x="247.25599999999997" y="443" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >:&#160;</text>
+<text x="270.13199999999995" y="443" font-size="19" fill="#116329" font-family="Menlo, Consolas, monospace" font-weight="400" >"Europa"</text>
+<text x="361.63599999999997" y="443" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >,&#160;</text>
+<text x="384.51199999999994" y="443" font-size="19" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >"online"</text>
+<text x="476.01599999999996" y="443" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >:&#160;</text>
+<text x="498.89199999999994" y="443" font-size="19" fill="#8250df" font-family="Menlo, Consolas, monospace" font-weight="400" >false</text>
+<text x="556.0819999999999" y="443" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >&#160;}</text>
+<text x="69" y="478" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >7</text>
+<text x="110" y="478" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >&#160;&#160;],</text>
+<text x="69" y="513" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >8</text>
+<text x="110" y="513" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >&#160;&#160;</text>
+<text x="132.876" y="513" font-size="19" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >"rate"</text>
+<text x="201.50400000000002" y="513" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >:&#160;</text>
+<text x="224.38000000000002" y="513" font-size="19" fill="#9a4a00" font-family="Menlo, Consolas, monospace" font-weight="400" >2.370</text>
+<text x="69" y="548" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >9</text>
+<text x="110" y="548" font-size="19" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >}</text>
+<rect x="765" y="243" width="457" height="36" rx="6" fill="#f2f5f8" opacity="1"/>
+<text x="782" y="267" font-size="17" fill="#65748a" font-family="Helvetica Neue, Arial, sans-serif" font-weight="400" >Filter keys and values</text>
+<rect x="747" y="491" width="493" height="29" rx="0" fill="#e4edff" opacity="1"/>
+<path d="M786 318V536H798M824 401V452H836M862 459V507H874" stroke="#d5dfea" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.6" opacity="1"/>
+<path d="M776 302l5 5 5 -5" stroke="#65748a" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2" opacity="1"/>
+<text x="795" y="310" font-size="18" fill="#1c293c" font-family="Menlo, Consolas, monospace" font-weight="400" >$</text>
+<text x="827" y="310" font-size="18" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >{ 4 }</text>
+<text x="833" y="339" font-size="18" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >mission</text>
+<text x="943" y="339" font-size="18" fill="#116329" font-family="Menlo, Consolas, monospace" font-weight="400" >"Orbit"</text>
+<text x="833" y="368" font-size="18" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >id</text>
+<text x="878" y="368" font-size="18" fill="#9a4a00" font-family="Menlo, Consolas, monospace" font-weight="400" >9007199254740993</text>
+<path d="M814 389l5 5 5 -5" stroke="#65748a" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2" opacity="1"/>
+<text x="833" y="397" font-size="18" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >probes</text>
+<text x="930" y="397" font-size="18" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >[ 2 ]</text>
+<path d="M852 418l5 5 -5 5" stroke="#65748a" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2" opacity="1"/>
+<text x="871" y="426" font-size="18" fill="#1c293c" font-family="Menlo, Consolas, monospace" font-weight="400" >[0]</text>
+<text x="929" y="426" font-size="18" fill="#116329" font-family="Menlo, Consolas, monospace" font-weight="400" >Io</text>
+<path d="M852 447l5 5 5 -5" stroke="#65748a" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2" opacity="1"/>
+<text x="871" y="455" font-size="18" fill="#1c293c" font-family="Menlo, Consolas, monospace" font-weight="400" >[1]</text>
+<text x="929" y="455" font-size="18" fill="#116329" font-family="Menlo, Consolas, monospace" font-weight="400" >Europa</text>
+<text x="909" y="484" font-size="18" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >name</text>
+<text x="980" y="484" font-size="18" fill="#116329" font-family="Menlo, Consolas, monospace" font-weight="400" >"Europa"</text>
+<text x="909" y="513" font-size="18" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >online</text>
+<text x="1006" y="513" font-size="18" fill="#8250df" font-family="Menlo, Consolas, monospace" font-weight="400" >false</text>
+<text x="833" y="542" font-size="18" fill="#0b5cad" font-family="Menlo, Consolas, monospace" font-weight="400" >rate</text>
+<text x="904" y="542" font-size="18" fill="#9a4a00" font-family="Menlo, Consolas, monospace" font-weight="400" >2.370</text>
+<rect x="40" y="568" width="1200" height="52" rx="14" fill="#f6f8fb" opacity="1"/>
+<rect x="40" y="568" width="1200" height="25" rx="0" fill="#f6f8fb" opacity="1"/>
+<path d="M40 568H1240" stroke="#dee5ec" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1" opacity="1"/>
+<circle cx="71" cy="594" r="5" fill="#20844d" opacity="1"/>
+<text x="86" y="600" font-size="17" fill="#116329" font-family="Helvetica Neue, Arial, sans-serif" font-weight="500" >Valid JSON</text>
+<text x="904" y="600" font-size="17" fill="#65748a" font-family="Menlo, Consolas, monospace" font-weight="400" >JSON     UTF-8     2 spaces</text>
+</svg>

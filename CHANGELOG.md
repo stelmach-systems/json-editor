@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0 · Development preview
+
+Source preview for Apple Silicon and macOS 15+. This describes the current code, without implying a published binary release.
+
+- Edit JSON in synchronized text and tree views with path navigation, filtered search, bookmarks, repair previews and undo.
+- Inspect arrays as tables, validate with JSON Schema, run queries, import data and generate models.
+- Compare documents, local snapshots and Git HEAD side by side. Apply individual changes or restore a saved version.
+- Switch to tree editing for large JSON and paged reading for files over 1 GB.
+- Open files through Finder and the Dock. Build the optional Quick Look extension for expandable previews.
+- Use English or Polish with light, dark and system themes.
+
+See [known limits](README.md#faq) and the [roadmap](ROADMAP.md).

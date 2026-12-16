@@ -64,8 +64,8 @@ pub fn record(root: &Path, file: &Path, bytes: &[u8], at: u64) -> io::Result<()>
     // Two saves in one millisecond must not overwrite each other.
     let at = versions.first().map_or(at, |newest| at.max(newest.at + 1));
     // Which file this folder belongs to, for anyone looking at it by hand.
-    std::fs::write(dir.join("source.txt"), file.to_string_lossy().as_bytes())?;
-    std::fs::write(dir.join(format!("{at}.json")), bytes)?;
+    super::write_atomic(&dir.join("source.txt"), file.to_string_lossy().as_bytes())?;
+    super::write_atomic(&dir.join(format!("{at}.json")), bytes)?;
     for old in versions.iter().skip(MAX_VERSIONS - 1) {
         let _ = std::fs::remove_file(dir.join(format!("{}.json", old.at)));
     }

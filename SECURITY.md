@@ -17,6 +17,7 @@ Save your work before installing. The previous application is backed up as `JSON
 ## Local data
 
 - Session state, drafts, saved versions and recent file paths can outlive a tab. Treat `~/Library/Application Support/com.stelmachsystems.jsoneditor/` and its backups as sensitive. The editor adds no encryption to these copies.
+- Since 0.1.2 the editor retains the previous session alongside the current one. A closed draft may remain in `session.previous.json` or an associated large draft file. Damaged snapshots saved as `recovery-*.json` are kept for manual recovery. Draft checksums detect accidental corruption. They do not authenticate local data.
 - Review destinations and headers before importing an HTTP request. Fetching a schema contacts its provider. JWT inspection decodes data without authenticating it.
 - Manual checks in local builds read the version and build numbers from the public GitHub source tree. This comparison cannot authorize a package download. Keep key material, provisioning profiles and release credentials outside the checkout.
 - Review both the current tree and Git history before sharing a repository. If a secret ever enters version control, revoke or rotate it and address the history before sharing.

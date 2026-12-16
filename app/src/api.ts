@@ -105,7 +105,7 @@ export const setDialect = (doc: number, revision: number, dialect: Dialect) =>
   invoke<DocInfo>("set_dialect", { doc, revision, dialect });
 export const closeDocument = (doc: number) => invoke<void>("close_document", { doc });
 export const setText = (doc: number, text: string) => invoke<DocInfo>("set_text", { doc, text });
-type SaveResult = { status: "saved"; path: string } | { status: "conflict"; observed: string };
+type SaveResult = { status: "saved"; path: string; history: boolean } | { status: "conflict"; observed: string };
 export const saveDocument = (doc: number, text: string | null, path: string | null, approved?: string) =>
   invoke<SaveResult>("save_document", { doc, text, path, approved });
 export const transform = (text: string, kind: TransformKind, indent?: string, prefix?: string, dialect: Dialect = "json") =>
@@ -121,7 +121,7 @@ export const nodeRow = (doc: number, revision: number, node: number) =>
   invoke<Row>("node_row", { doc, revision, node });
 export const siblingRange = (doc: number, revision: number, first: number, last: number) =>
   invoke<number[]>("sibling_range", { doc, revision, first, last });
-export const loadSession = () => invoke<string | null>("load_session");
+export const loadSession = <T>() => invoke<{ session: T | null; recovered: boolean; skipped: number }>("load_session");
 export const saveSession = (data: string) => invoke<void>("save_session", { data });
 export const initialPath = () => invoke<string | null>("initial_path");
 

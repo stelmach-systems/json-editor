@@ -6,9 +6,9 @@
 
 JSON Editor는 API 응답, 설정 파일, 내보낸 데이터를 Mac에서 로컬로 다루는 편집기입니다. 트리에서 값을 바꾸면 원문에서 바로 확인할 수 있습니다. Rust 인덱스가 원문의 위치를 기록하므로 주변 숫자의 표기, 키 순서, 중복 키가 그대로 유지됩니다.
 
-**개발 미리보기 · 0.1.1**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**개발 미리보기 · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Apple Silicon용 다운로드 · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.1/JSON-Editor-0.1.1-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Apple Silicon용 다운로드 · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 DMG를 열고 JSON Editor를 응용 프로그램 폴더로 드래그하세요. About에서 업데이트를 확인하세요. Apple 공증을 받지 않아 macOS에서 실행이 차단될 수 있습니다.
 
@@ -69,6 +69,8 @@ scripts/bundle-macos.sh
 **형식** JSON, JSONC, JSON5, JSON Lines에 각각 다른 규칙을 적용합니다. YAML, TOML, XML은 텍스트를 편집하고 읽기 전용 트리로 확인합니다. 문자열 속 JSON, Unix 시간, Base64도 살펴볼 수 있습니다.
 
 **기록** 탭, 디스크 파일, Git HEAD 또는 최대 100개 로컬 버전을 비교합니다. 복원한 버전은 ⌘S로 저장합니다. 데이터 비교는 차이를 최대 200건까지 표시합니다.
+
+입력 중에 초안이 저장됩니다. 초안이 손상되면 이전에 기기에 저장한 세션 사본에서 해당 탭을 복구합니다. 저장하기 전에 복구 알림과 복원된 내용을 확인하세요.
 
 <a id="size"></a>
 

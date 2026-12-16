@@ -1,7 +1,7 @@
-JSON Editor 0.1.1 · Apple Silicon · macOS 15+
+JSON Editor 0.1.2 · Apple Silicon · macOS 15+
 
 PL
-Pierwsze wydanie rozwojowe z aktualizacjami przez GitHub Releases. Możesz sprawdzić dostępność nowej wersji, pobrać ją, zweryfikować i zainstalować po zapisaniu dokumentów. Edytor zachowuje kopię poprzedniej aplikacji. Manifest aktualizacji jest podpisany przez projekt. Aplikacja ma podpis ad hoc i nie jest notaryzowana przez Apple. macOS może zablokować jej uruchomienie.
+Edytor zapisuje brudnopisy także podczas ciągłego pisania. Przy starcie sprawdza ich zawartość i w razie uszkodzenia próbuje odzyskać karty z poprzedniej kopii sesji. Sprawdź odzyskane dokumenty przed zapisaniem. Aplikacja zgłasza błędy zapisu sesji i historii. Wersja rozwojowa z podpisem ad hoc, bez notaryzacji Apple. macOS może zablokować uruchomienie.
 
 EN
-First development preview with GitHub Releases updates. Check for a newer version, download and verify the package, then install and restart after saving your work. The previous app is backed up. The project signs the update manifest. This app is ad hoc signed and has not been notarized by Apple. macOS may block it from opening.
+Drafts are saved even during continuous typing. On startup the editor checks their integrity and tries to recover damaged tabs from the previous session snapshot. Review recovered documents before saving. Session and history failures are reported separately. This ad hoc signed development preview has no Apple notarization. macOS may block it from opening.

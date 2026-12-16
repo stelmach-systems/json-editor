@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { checkpointDelay, checkpointWriter } from "./checkpoint";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -71,8 +72,7 @@ const imports: Operation[] = ["url","csv","yaml","toml","xml"];
 const THEMES: Theme[] = ["system", "light", "dark"];
 const ICON = 14;
 const JSON_FILTER = [{ name: "JSON", extensions: ["json", "jsonc", "json5", "jsonl", "ndjson", "geojson", "txt"] }];
-/** Pause after the last change before the session is written to disk. */
-const SESSION_DELAY_MS = 800;
+
 
 interface Tab {
   view: ViewState;
@@ -81,6 +81,7 @@ interface Tab {
   path: string | null;
   /** Number shown for a document that has never been saved. */
   untitled: number;
+  scratch?: string;
   /** Fixed name for a document opened from the version history. */
   label?: string;
   snapshotKey?: string;
@@ -94,6 +95,7 @@ interface Tab {
 }
 
 interface SessionTab {
+  scratch?: string;
   view?: ViewState;
   dialect?: Dialect;
   path: string | null;
@@ -170,6 +172,11 @@ export default function App() {
   const activeRef = useRef(activeId);
   activeRef.current = activeId;
   const untitledCount = useRef(0);
+  const writeCheckpoint = useMemo(() => checkpointWriter(saveSession), []);
+  const checkpointStart = useRef<number | null>(null);
+  const sessionBlocked = useRef(false);
+  const [checkpointFailed, setCheckpointFailed] = useState(false);
+  const [recovery, setRecovery] = useState<{ recovered: boolean; skipped: number } | null>(null);
   const sessionTimer = useRef<number | undefined>(undefined);
   /** False until the previous session has been restored, so it is not overwritten early. */
   const sessionReady = useRef(false);
@@ -196,8 +203,14 @@ export default function App() {
 
   const persistNow = useCallback(async () => {
     window.clearTimeout(sessionTimer.current);
-    if (!sessionReady.current) return;
-    const list = tabsRef.current.filter((tab) => !tab.label && (tab.path !== null || handles.current.get(tab.id)?.getText()));
+    checkpointStart.current = null;
+    if (!sessionReady.current || sessionBlocked.current) return false;
+    const docs = tabsRef.current.filter(tab => !tab.label);
+    if (docs.some(tab => tab.dirty && tab.info.editable && handles.current.get(tab.id)?.getText() == null)) {
+      setCheckpointFailed(true);
+      return false;
+    }
+    const list = docs.filter(tab => tab.path !== null || handles.current.get(tab.id)?.getText());
     const session: Session = {
       version: 1,
       active: Math.max(0, list.findIndex((tab) => tab.id === activeRef.current)),
@@ -206,17 +219,13 @@ export default function App() {
         .map((tab): SessionTab => {
           const unsaved = tab.dirty || tab.path === null;
           const text = unsaved ? (handles.current.get(tab.id)?.getText() ?? null) : null;
-          return { view: { ...tab.view, treeOnly: tab.treeOnly }, path: tab.path, dialect: tab.info.dialect, text, draftId: unsaved && tab.path ? tab.id : undefined, large: unsaved && !tab.info.editable && tab.info.treeEditable ? tab.id : undefined };
+          return { scratch: tab.path === null ? tab.scratch : undefined, view: { ...tab.view, treeOnly: tab.treeOnly }, path: tab.path, dialect: tab.info.dialect, text, draftId: unsaved && tab.path ? tab.id : undefined, large: unsaved && !tab.info.editable && tab.info.treeEditable ? tab.id : undefined };
         }),
     };
-    try {
-      await saveSession(JSON.stringify(session));
-      return true;
-    } catch {
-      notify(t.draftFailed, "danger");
-      return false;
-    }
-  }, [notify, t]);
+    const saved = await writeCheckpoint(JSON.stringify(session));
+    setCheckpointFailed(!saved);
+    return saved;
+  }, [writeCheckpoint]);
 
   const install = async (version: string) => {
     if (installing.current || busy || !sessionReady.current || saving.current ||
@@ -235,7 +244,9 @@ export default function App() {
 
   const persistSoon = useCallback(() => {
     window.clearTimeout(sessionTimer.current);
-    sessionTimer.current = window.setTimeout(() => void persistNow(), SESSION_DELAY_MS);
+    const now = performance.now();
+    checkpointStart.current ??= now;
+    sessionTimer.current = window.setTimeout(() => void persistNow(), checkpointDelay(now - checkpointStart.current));
   }, [persistNow]);
 
   // Retire discarded drafts as soon as the updated tab list has rendered.
@@ -248,9 +259,9 @@ export default function App() {
 
   // ---- tabs --------------------------------------------------------------
 
-  const addTab = useCallback((opened: Opened, dirty: boolean, background?: { label: string; key?: string; gitPath?: string }, view: ViewState = {}) => {
+  const addTab = useCallback((opened: Opened, dirty: boolean, background?: { label: string; key?: string; gitPath?: string }, view: ViewState = {}, scratch?: string) => {
     const untitled = opened.info.path === null && !background ? ++untitledCount.current : 0;
-    const tab: Tab = { view, id: opened.info.id, path: opened.info.path, untitled, label: background?.label, snapshotKey: background?.key, gitPath: background?.gitPath, treeOnly: view.treeOnly ?? (!opened.info.editable && opened.info.bytes > 20 * 1024 * 1024), dirty, info: opened.info, initialText: opened.text,
+    const tab: Tab = { view, scratch: untitled ? scratch ?? crypto.getRandomValues(new Uint32Array(4)).join("-") : undefined, id: opened.info.id, path: opened.info.path, untitled, label: background?.label, snapshotKey: background?.key, gitPath: background?.gitPath, treeOnly: view.treeOnly ?? (!opened.info.editable && opened.info.bytes > 20 * 1024 * 1024), dirty, info: opened.info, initialText: opened.text,
       saved: dirty ? null : opened.text ?? opened.info.stateId };
     setTabs((prev) => [...prev, tab]);
     if (!background) setActiveId(tab.id);
@@ -376,7 +387,7 @@ export default function App() {
           (handle.pending() || tabsRef.current.find((x) => x.id === id)?.info.revision !== tab.info.revision));
         remember(written);
         setTabs((prev) => prev.map((x) => (x.id === id ? { ...x, path: written, dirty: still, saved: text ?? tab.info.stateId } : x)));
-        notify(t.saved, "ok");
+        notify(result.history ? t.saved : t.historyFailed, result.history ? "ok" : "danger");
         return !still;
       } catch (e) {
         notify(`${t.saveFailed}: ${String(e)}`, "danger");
@@ -411,28 +422,37 @@ export default function App() {
     (async () => {
       setBusy(true);
       let session: Session | null = null;
+      let skipped = 0;
+      let recovered = false;
       try {
-        const raw = await loadSession();
-        const parsed = raw ? (JSON.parse(raw) as Session) : null;
-        if (parsed?.version === 1 && Array.isArray(parsed.tabs)) session = parsed;
+        ({ session, skipped, recovered } = await loadSession<Session>());
       } catch {
-        session = null;
+        // Do not publish a blank session over a file that could not be read.
+        sessionBlocked.current = true;
+        setCheckpointFailed(true);
       }
       const restored: number[] = [];
-      for (const saved of session?.tabs ?? []) {
+      for (const [index, saved] of (session?.tabs ?? []).entries()) {
         try {
           if (saved.path === null) {
-            restored.push(addTab(await newDocument(saved.text ?? "", saved.dialect), true, undefined, saved.view).id);
+            restored[index] = addTab(await newDocument(saved.text ?? "", saved.dialect), true, undefined, saved.view, saved.scratch).id;
             continue;
           }
           const opened = await openDocument(saved.path, saved.draft, saved.text, saved.baseline, saved.dialect).catch(() => null);
-          if (opened) restored.push(addTab(opened, !!saved.draft || saved.text !== null, undefined, saved.view).id);
-          else if (saved.text !== null) restored.push(addTab(await newDocument(saved.text, saved.dialect), true, undefined, saved.view).id);
-          else notify(t.restoreFailed(baseName(saved.path)), "danger");
+          if (opened) restored[index] = addTab(opened, !!saved.draft || saved.text !== null, undefined, saved.view).id;
+          else if (saved.text !== null) restored[index] = addTab(await newDocument(saved.text, saved.dialect), true, undefined, saved.view).id;
+          else {
+            skipped++;
+            if (saved.draft) sessionBlocked.current = true;
+            notify(t.restoreFailed(baseName(saved.path)), "danger");
+          }
         } catch {
-          // One unreadable entry must not stop the others.
+          skipped++;
+          sessionBlocked.current = true;
         }
       }
+      if (sessionBlocked.current) setCheckpointFailed(true);
+      if (recovered || skipped) setRecovery({ recovered, skipped });
       if (session && restored[session.active] !== undefined) setActiveId(restored[session.active]);
       const path = await initialPath().catch(() => null);
       setBusy(false);
@@ -457,7 +477,15 @@ export default function App() {
       if (installing.current || !sessionReady.current || saving.current || [...handles.current.values()].some((h) => h.pending())) {
         event.preventDefault();
         notify(t.pending);
-      } else if (await persistNow() === false) event.preventDefault();
+      } else {
+        const before = tabsRef.current;
+        const saved = await persistNow();
+        if (before !== tabsRef.current || checkpointStart.current !== null || saving.current ||
+            (!saved && before.some(tab => !tab.label && tab.dirty))) {
+          event.preventDefault();
+          notify(saved ? t.pending : t.draftFailed, "danger");
+        }
+      }
     });
     return () => {
       void unlisten.then((stop) => stop());
@@ -671,6 +699,19 @@ export default function App() {
           {lang.toUpperCase()}
         </Button>
       </header>
+
+      {checkpointFailed && (
+        <div role="alert" className="flex shrink-0 items-center gap-2 border-b border-border bg-panel px-3 py-1 text-[13px] text-danger">
+          <span className="flex-1">{sessionBlocked.current ? t.sessionBlocked : t.draftFailed}</span>
+          {!sessionBlocked.current && <Button onClick={() => void persistNow()}>{t.tryAgain}</Button>}
+        </div>
+      )}
+      {recovery && (
+        <div role="status" className="flex shrink-0 items-center gap-2 border-b border-border bg-panel px-3 py-1 text-[13px] text-warn">
+          <span className="flex-1">{recovery.recovered && t.recovery} {recovery.skipped > 0 && t.skippedTabs(recovery.skipped)}</span>
+          <Button title={t.close} aria-label={t.close} onClick={() => setRecovery(null)}><X size={14}/></Button>
+        </div>
+      )}
 
       {tabs.length > 0 && (
         <div className="flex h-8 shrink-0 items-stretch overflow-x-auto border-b border-border bg-panel" role="tablist">

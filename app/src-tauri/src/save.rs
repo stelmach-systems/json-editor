@@ -18,7 +18,7 @@ pub(super) fn hex_digest(bytes: &[u8]) -> String {
 #[derive(Serialize, Debug)]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub(super) enum Outcome {
-    Saved { path: String },
+    Saved { path: String, history: bool },
     Conflict { observed: String },
 }
 
@@ -55,19 +55,19 @@ fn commit(
     if let Some(observed) = conflict {
         return Ok(Outcome::Conflict { observed });
     }
-    if let Some(root) = root {
+    let history = root.is_some_and(|root| {
         let previous = previous.as_ref().map(|(old, at)| (old.as_slice(), *at));
-        if let Err(e) = history::record_save(
+        history::record_save(
             root,
             file,
             previous,
             bytes,
             millis(std::time::SystemTime::now()),
-        ) {
-            eprintln!("could not record a version of {}: {e}", file.display());
-        }
-    }
+        )
+        .is_ok()
+    });
     Ok(Outcome::Saved {
+        history,
         path: file.to_string_lossy().into_owned(),
     })
 }
@@ -129,6 +129,72 @@ pub(super) async fn save_document(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn interruption_after_sync_keeps_complete_original() {
+        const CHILD: &str = "JSON_EDITOR_TEST_INTERRUPTION";
+        if let Some(path) = std::env::var_os(CHILD) {
+            checked_write(Path::new(&path), b"replacement", |_| std::process::exit(42)).unwrap();
+            panic!("unexpected commit");
+        }
+        let dir = std::env::temp_dir().join(format!("json-interrupted-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let file = dir.join("original.json");
+        write_atomic(&file, b"original").unwrap();
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "save::tests::interruption_after_sync_keeps_complete_original",
+            ])
+            .env(CHILD, &file)
+            .status()
+            .unwrap();
+        assert_eq!(status.code(), Some(42));
+        assert_eq!(std::fs::read(&file).unwrap(), b"original");
+        write_atomic(&file, b"retry").unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"retry");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn failed_check_preserves_original_and_removes_private_stage() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("json-failed-stage-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let file = dir.join("a.json");
+        write_atomic(&file, b"old").unwrap();
+        assert_eq!(file.metadata().unwrap().permissions().mode() & 0o077, 0);
+        let result = checked_write(&file, b"new", |_| {
+            Err(std::io::Error::other("simulated failure"))
+        });
+        assert!(result.is_err());
+        assert_eq!(std::fs::read(&file).unwrap(), b"old");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn valid_links_keep_permissions_and_dangling_links_are_not_replaced() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let dir = std::env::temp_dir().join(format!("json-save-link-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let link = dir.join("link");
+        let target = dir.join("target");
+        symlink(&target, &link).unwrap();
+        assert!(write_atomic(&link, b"oops").is_err());
+        assert!(link.is_symlink() && !target.exists());
+        write_atomic(&target, b"old").unwrap();
+        std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o640)).unwrap();
+        let status = commit(&link, b"new", None, Some(&target)).unwrap();
+        assert!(matches!(status, Outcome::Saved { history: false, .. }));
+        assert_eq!(
+            target.metadata().unwrap().permissions().mode() & 0o777,
+            0o640
+        );
+        assert!(link.is_symlink());
+        assert_eq!(std::fs::read(&target).unwrap(), b"new");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn conflict_approval_expires_and_history_includes_external_changes() {
         let root = std::env::temp_dir().join(format!("json-save-{}", std::process::id()));

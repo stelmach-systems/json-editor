@@ -182,7 +182,7 @@ W kompilacji lokalnej aplikacja odczytuje wersję i numer kompilacji z pliku
 numery kompilacji. Na przykład `0.1.0 (10)` jest nowsza niż `0.1.0 (9)`,
 a `0.2.0 (1)` jest nowsza niż obie. Przy niezmienionych numerach edytor nie
 wykryje różnic w kodzie. Przycisk **Wydania na GitHubie** prowadzi do pakietów DMG.
-Pierwszą wersję z obsługą instalacji (0.1.1) pobierz z [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases).
+Przy pierwszej instalacji pobierz najnowszy DMG z [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases).
 Po skopiowaniu do Aplikacji kolejne wydania instalujesz w oknie „O aplikacji”.
 Kliknij **Pobierz**, zapisz zmiany i wybierz **Zainstaluj i uruchom ponownie**.
 Wydania rozwojowe nie są notaryzowane przez Apple i macOS może je zablokować.
@@ -270,6 +270,26 @@ oddzielny licznik wskazuje pozycje wierszy różniących się treścią.
 Historia (do 100 różnych zapisów na plik) i brudnopisy są przechowywane lokalnie
 w `~/Library/Application Support/com.stelmachsystems.jsoneditor/`. Duży brudnopis
 i każda migawka zajmują na dysku miejsce odpowiadające pełnej zawartości pliku.
+
+### Odzyskiwanie kart po awarii
+
+Od 0.1.2 aplikacja planuje zapis sesji po 0,8 s przerwy albo po 5 s ciągłej edycji.
+Wolny dysk lub obciążenie komputera mogą ten zapis opóźnić. Po awarii mogą
+zniknąć ostatnie zmiany. Zapis sesji nie modyfikuje plików źródłowych.
+
+Przy starcie edytor odczytuje `session.json` i sprawdza sumy SHA-256 nowych
+brudnopisów. Jeśli sesja jest uszkodzona, próbuje odczytać `session.previous.json`.
+Przy uszkodzeniu pojedynczej karty zachowuje pozostałe i szuka wcześniejszego
+brudnopisu po ścieżce lub identyfikatorze karty bez nazwy. Sprawdź komunikat
+nad kartami. Przed nadpisaniem oryginału porównaj odzyskany tekst z dyskiem
+lub użyj ⇧⌘S, aby zapisać osobną kopię.
+
+Jeśli brakuje karty, przed dalszą pracą skopiuj katalog danych w bezpieczne miejsce.
+Uszkodzone migawki `recovery-*.json` można przejrzeć ręcznie. Pole `text` zawiera
+tekst, a pole `draft` wskazuje plik `draft-<identyfikator>.json`. Poprzednia sesja
+może zawierać zamknięte karty. Kopie odzyskiwania pozostają na dysku i aplikacja
+ich nie szyfruje. Jeśli odczyt sesji jest niemożliwy, edytor wstrzymuje zapisy
+brudnopisów. Zapisz dokumenty ręcznie przed ponownym uruchomieniem.
 
 ## Powtarzalny test macOS
 

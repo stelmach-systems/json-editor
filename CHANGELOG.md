@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 · Session recovery and safer saves
+
+- Save drafts during continuous typing and serialize writes so a slow checkpoint cannot overwrite a newer one.
+- Check draft content at startup. Recover from the previous snapshot, preserve healthy tabs and report skipped tabs. Keep damaged snapshots for manual recovery.
+- Stage new files privately, preserve existing file modes and refuse to replace dangling symlinks. Write history entries atomically and distinguish history failures from failed document saves.
+- Update from 0.1.1 in **About** or download the Apple Silicon DMG. This development preview has no Apple notarization.
+
 ## 0.1.1 · GitHub development preview
 
 - Install the first DMG by dragging JSON Editor into Applications. Apple Silicon and macOS 15+ are required. The preview has no Apple notarization.

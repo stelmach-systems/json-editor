@@ -8,9 +8,9 @@ Find a value in a tree, edit it in place and see exactly what changed in the sou
 
 The Rust index points into the original text. Change a single boolean and the surrounding document keeps its spelling, from a 16-digit ID to the trailing zero in `2.370`. You can even inspect two keys with the same name.
 
-**Development preview · 0.1.1**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
+**Development preview · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
 
-**[Download for Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.1/JSON-Editor-0.1.1-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Download for Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Open the DMG and drag JSON Editor to Applications. Use About to check for future updates.
 
@@ -93,6 +93,8 @@ Import an HTTP(S) GET from a URL or a supported curl command. The importer parse
 ### Review and recover
 
 Atomic saves check for external edits and preserve line endings and the BOM. Compare tabs, the file on disk, a local Git HEAD or up to 100 distinct saved versions per file. Restoring a snapshot changes the editor buffer. Press ⌘S to write it to disk. Git integration reads the local repository without staging or committing files.
+
+The editor saves drafts while you type. If a draft is damaged, it tries to recover that tab from the previous local session snapshot. Check the recovery notice and review the restored text before saving.
 
 <a id="size"></a>
 

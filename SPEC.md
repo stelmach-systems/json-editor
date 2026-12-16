@@ -1,6 +1,6 @@
 # JSON Editor na macOS — stan zgodności
 
-Zakres wersji rozwojowej 0.1.0 dla macOS. Ograniczenia i próby opisano według stanu na 16 grudnia 2026 r.
+Zakres wersji rozwojowej 0.1.2 dla macOS. Ograniczenia i próby opisano według stanu na 16 grudnia 2026 r.
 
 „Działa” oznacza funkcję zaimplementowaną w aplikacji. „Częściowo” oznacza odczuwalne ograniczenie zakresu. „Do sprawdzenia” oznacza brak pełnego testu docelowego. Szczegóły testów są na końcu. Nie wszystkie kombinacje funkcji były testowane ręcznie.
 
@@ -13,7 +13,7 @@ Zakres wersji rozwojowej 0.1.0 dla macOS. Ograniczenia i próby opisano według 
 | Język i obsługa | Działa | PL i EN, dymki po najechaniu i z klawiatury, menu systemowe, paleta ⌘K, pasek ścieżki z pozycją kursora. Niskopoziomowe błędy narzędzi mogą być po angielsku. |
 | Układ | Działa | Tekst i drzewo, powyżej 20 MiB domyślnie drzewo. ⇧⌘1 i ⇧⌘2 przełączają panele. Pasek stanu pokazuje diagnostykę, tryb, UTF-8, wcięcia, rozmiar, linie i elementy. |
 | Lokalność | Działa | Bez kont, telemetrii i automatycznego pobierania schematów. Ruch sieciowy na żądanie przy imporcie, pobraniu schematu, otwieraniu linku lub aktualizacji. Historia, brudnopisy i lista ostatnich plików są lokalne. |
-| Informacje i aktualizacje | Częściowo | Autor, wersja, numer kompilacji i licencja są dostępne lokalnie. Ręczne porównanie wersji i numeru kompilacji z gałęzią `main` na GitHubie. Pakiet 0.1.1 obsługuje podpisane manifesty GitHub Releases, instalację i kopię zapasową. Brak notaryzacji Apple. Instalację i wycofanie sprawdzono w katalogu testowym. [Budowanie aplikacji](RELEASE.md). |
+| Informacje i aktualizacje | Częściowo | Autor, wersja, numer kompilacji i licencja są dostępne lokalnie. Ręczne porównanie wersji i numeru kompilacji z gałęzią `main` na GitHubie. Od 0.1.1 pakiet obsługuje podpisane manifesty GitHub Releases, instalację i kopię zapasową. Brak notaryzacji Apple. Instalację i wycofanie sprawdzono w katalogu testowym. [Budowanie aplikacji](RELEASE.md). |
 
 ## Etap 1 — edycja i odporność na błędy
 
@@ -29,7 +29,7 @@ Zakres wersji rozwojowej 0.1.0 dla macOS. Ograniczenia i próby opisano według 
 | Ścieżki | Działa | Klikalne segmenty, menu kontekstowe, kopiowanie i skok z ⌘P dla JSONPath, JSON Pointer, prostych ścieżek jq i JavaScript. Wklejony JavaScript nie jest wykonywany. |
 | Filtr drzewa | Działa | Klucze, wartości, przodkowie i pierwotne indeksy tablic. Dopasowanie nazwy rodzica zachowuje również trafienia w jego dzieciach. |
 | Bezstratność źródła | Działa | Operacje na fragmentach oryginalnego tekstu. Zachowanie cyfr, zapisu dziesiętnego, kolejności, powtórzonych kluczy i Unicode. Ograniczenia zewnętrznych konwersji opisano oddzielnie. |
-| Sesja | Działa | Karty, brudnopisy, aktywny dokument, kursor, filtr, stan drzewa, język dokumentu, schemat i zakładki. Puste brudnopisy i podglądy wersji są pomijane. |
+| Sesja | Działa | Karty, brudnopisy, aktywny dokument, kursor, filtr, stan drzewa, język dokumentu, schemat i zakładki. Puste brudnopisy i podglądy wersji są pomijane. Od 0.1.2 edytor sprawdza sumy brudnopisów, przechowuje poprzednią kopię sesji i zgłasza pominięte karty. Po awarii mogą zniknąć zmiany od ostatniego zapisu sesji. |
 | Zapis | Działa | Zapis atomowy, sprawdzanie zmian na dysku, zachowanie BOM i zakończeń linii, zapis kopii, historia oraz do 15 ostatnich ścieżek. |
 | Składnia | Działa | JSON, JSONC, JSON5, JSON Lines, ręczny wybór i wykrywanie po rozszerzeniu. Dla nierozpoznanych rozszerzeń analiza treści do 20 MiB. Rozszerzenie .json zachowuje rygorystyczną walidację. Szczegóły JSON5 w [instrukcji](docs/GUIDE.pl.md). |
 | Duże pliki | Działa | Postęp i przewijany podgląd po 64 KiB podczas dłuższego indeksowania. CodeMirror do 20 MiB. Powyżej 10 MiB z linią dłuższą niż 1 MiB lub powyżej 20 MiB działa edycja JSON w drzewie i podgląd całego tekstu z wirtualnym podziałem długich linii. Czas pierwszej interakcji na M4 wymaga pomiaru. |
@@ -73,11 +73,13 @@ Zakres wersji rozwojowej 0.1.0 dla macOS. Ograniczenia i próby opisano według 
 
 ## Weryfikacja
 
-Na Apple M5 z macOS 27.0.1 wykonano 107 testów Rust, 8 testów Node i 7 testów narzędzi wydania, Clippy z ostrzeżeniami jako błędami, kompilację TypeScript i Vite oraz sprawdzenie przykładowego modelu przez swiftc. Test pliku rzadkiego 1 GiB sprawdza ostatnią stronę, a osobny test sprawdza znak emoji na granicy stron. W osobnej aplikacji QA sprawdzono scalanie elementu w środku tablicy, duże ID, zamianę i ⌘Z, zapytanie jq, generowanie schematu i import CSV.
+Na Apple M5 z macOS 27.0.1 wykonano 122 testy Rust, 11 testów Node i 7 testów narzędzi wydania, Clippy z ostrzeżeniami jako błędami, kompilację TypeScript i Vite oraz sprawdzenie przykładowego modelu przez swiftc. Test pliku rzadkiego 1 GiB sprawdza ostatnią stronę, a osobny test sprawdza znak emoji na granicy stron. W osobnej aplikacji QA sprawdzono scalanie elementu w środku tablicy, duże ID, zamianę i ⌘Z, zapytanie jq, generowanie schematu i import CSV.
 
 Sprawdzono także edycję i zapis YAML z komentarzem, przeniesienie 19-cyfrowego ID do nowej karty JSON, wybór trybu Linie, otwieranie TOML i XML oraz wyszukiwanie tsconfig w katalogu. W jednoliniowym pliku o wielkości 11 MB naprawa dwóch błędów dała poprawny JSON. ⌘Z przywróciło oba błędy oraz stan bez niezapisanych zmian. Po restarcie powróciły wszystkie trzy karty źródłowe. Na śledzonym pliku package.json znacznik Git pojawił się przy zmienionej linii i zniknął po cofnięciu.
 
 Próby interfejsu objęły także plik 99 MiB z 5 333 331 węzłami i jednoliniowy dokument 95,5 MiB z 6 956 515 węzłami. Oba otworzyły się w drzewie. Przy drugim potwierdzono obecność suwaka stron w czasie indeksowania. [Test kontrolera Quick Look](scripts/test-quicklook.sh) obejmuje również duplikaty, zapis dziesiętny, kolejność, Unicode, szeroką tablicę i błędny plik.
+
+W wydaniu 0.1.2 testy obejmują przerwanie osobnego procesu po synchronizacji pliku tymczasowego, błąd przed podmianą, uszkodzenie obu kopii sesji, odzyskanie pojedynczej karty, zachowanie dużego brudnopisu i ponowienie zapisu po błędzie.
 
 Po instalacji wersji 0.1.0 (1) w `/Applications` sprawdzono rejestrację rozszerzenia w PlugInKit. W Finderze po naciśnięciu spacji podgląd zachował dwa pola o tej samej nazwie, liczbę 12345678901234567890123 oraz 2.370. Rozwinięcie obu poziomów pokazało emoji i elementy o indeksach od 0 do 2. Polecenie „Otwórz w aplikacji” otworzyło dwa dokumenty w osobnych kartach, w tym ścieżkę ze spacjami i polskim znakiem. Powtórzenie polecenia dla pierwszego pliku uaktywniło jego kartę bez duplikatu.
 

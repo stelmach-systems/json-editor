@@ -6,9 +6,9 @@
 
 JSON Editor 是一款在 Mac 本地处理 API 响应、配置文件和导出数据的编辑器。在树中直接修改值，就能在原文中查看结果。Rust 索引记录原文位置，因此修改单个值时，相邻数字的写法、键的顺序和重复的键都能保留。
 
-**开发预览版 · 0.1.1**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**开发预览版 · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[下载 Apple Silicon 版 · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.1/JSON-Editor-0.1.1-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[下载 Apple Silicon 版 · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 打开 DMG，将 JSON Editor 拖入“应用程序”。在 About 中检查更新。此版本未经 Apple 公证，macOS 可能会阻止启动。
 
@@ -69,6 +69,8 @@ scripts/bundle-macos.sh
 **格式。** JSON、JSONC、JSON5 和 JSON Lines 使用各自的规则。YAML、TOML 和 XML 支持编辑原文和只读树预览。可查看字符串中的 JSON、Unix 时间和 Base64。
 
 **历史。** 对比标签页、磁盘文件、Git HEAD 或最多 100 个本地版本。按 ⌘S 将恢复的版本写入磁盘。数据对比最多显示 200 处差异。
+
+编辑器会在输入时保存草稿。如果草稿损坏，编辑器会尝试从上一次保存在本机的会话副本中恢复该标签页。保存前请查看恢复提示并核对恢复的内容。
 
 <a id="size"></a>
 

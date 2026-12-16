@@ -1,5 +1,5 @@
 use super::*;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub async fn snapshot(
     bytes: Vec<u8>,
@@ -193,65 +193,6 @@ pub async fn change_large(
         &meta,
         start.elapsed().as_secs_f64() * 1000.0,
     ))
-}
-
-pub fn draft_path(app: &tauri::AppHandle, key: &str) -> Result<PathBuf, String> {
-    if key.is_empty() || !key.bytes().all(|c| c.is_ascii_digit() || c == b'-') {
-        return Err("Invalid draft".into());
-    }
-    Ok(session_path(app)?.with_file_name(format!("draft-{key}.json")))
-}
-
-// Write each large revision once. Publish the new session before retiring old drafts.
-pub fn persist(app: &tauri::AppHandle, data: &str, state: &AppState) -> Result<(), String> {
-    static LAUNCH: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-    let launch = LAUNCH.get_or_init(|| millis(std::time::SystemTime::now()));
-    let file = session_path(app)?;
-    let mut session: serde_json::Value = serde_json::from_str(data).map_err(|e| e.to_string())?;
-    let mut keep = Vec::new();
-    for tab in session["tabs"].as_array_mut().ok_or("Invalid session")? {
-        if let Some(id) = tab
-            .as_object_mut()
-            .and_then(|o| o.remove("draftId"))
-            .and_then(|v| v.as_u64())
-        {
-            let meta = state.meta(id as DocId)?;
-            tab["baseline"] = meta.baseline.into();
-            if let Some(text) = tab["text"].as_str() {
-                let raw =
-                    String::from_utf8(meta.endings.encode(text)).map_err(|e| e.to_string())?;
-                tab["text"] = raw.into();
-            }
-        }
-        if let Some(id) = tab["large"].as_u64() {
-            let open = state.get(id as DocId)?;
-            let key = format!("{launch}-{}", open.revision);
-            let path = draft_path(app, &key)?;
-            if !path.exists() {
-                write_atomic(&path, open.doc.src()).map_err(|e| e.to_string())?;
-            }
-            keep.push(path);
-            tab["draft"] = key.into();
-            tab.as_object_mut().unwrap().remove("large");
-        }
-    }
-    let previous = std::fs::read(&file)
-        .ok()
-        .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
-    write_atomic(
-        &file,
-        &serde_json::to_vec(&session).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())?;
-    if let Some(tabs) = previous.as_ref().and_then(|s| s["tabs"].as_array()) {
-        for key in tabs.iter().filter_map(|tab| tab["draft"].as_str()) {
-            let path = draft_path(app, key)?;
-            if !keep.contains(&path) {
-                let _ = std::fs::remove_file(path);
-            }
-        }
-    }
-    Ok(())
 }
 
 #[cfg(test)]

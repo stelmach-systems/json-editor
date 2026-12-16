@@ -6,9 +6,9 @@
 
 JSON Editor — локальний редактор для macOS, який допомагає працювати з відповідями API, конфігураціями й експортованими даними. Змініть значення в дереві й перевірте результат у тексті. Індекс на Rust зберігає позиції в оригіналі, тому сусідні числа, порядок і повторювані ключі залишаються без змін.
 
-**Попередня версія · 0.1.1**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Попередня версія · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Завантажити для Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.1/JSON-Editor-0.1.1-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Завантажити для Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Відкрийте DMG і перетягніть JSON Editor у Програми. Перевіряйте оновлення в About. Збірка не пройшла нотаризацію Apple, тому macOS може заблокувати запуск.
 
@@ -69,6 +69,8 @@ scripts/bundle-macos.sh
 **Формати.** JSON, JSONC, JSON5 і JSON Lines мають окремі правила. Редагуйте текст YAML, TOML та XML з деревом лише для читання. Переглядайте вкладений JSON, час Unix і Base64.
 
 **Історія.** Порівнюйте вкладки, файл на диску, Git HEAD і до 100 локальних версій. Запишіть відновлену версію через ⌘S. Порівняння даних показує до 200 відмінностей.
+
+Редактор зберігає чернетки під час введення тексту. Якщо чернетку пошкоджено, він намагається відновити вкладку з попередньої локальної копії сеансу. Перед збереженням перегляньте повідомлення та відновлений текст.
 
 <a id="size"></a>
 

@@ -8,9 +8,9 @@ Znajdź pole w drzewie, zmień wartość i od razu zobacz tę samą poprawkę w 
 
 Rdzeń w Rust zapamiętuje pozycje wartości w oryginalnym tekście. Gdy zmieniasz jedno `false` na `true`, sąsiednie pola zachowują wszystkie cyfry identyfikatora i końcowe zero w `2.370`. W drzewie zobaczysz nawet dwa klucze o tej samej nazwie.
 
-**Wersja rozwojowa · 0.1.1**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Wersja rozwojowa · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Pobierz na Maca z Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.1/JSON-Editor-0.1.1-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Pobierz na Maca z Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Otwórz DMG i przeciągnij JSON Editor do Aplikacji. Kolejne aktualizacje sprawdzisz w oknie „O aplikacji”.
 
@@ -93,6 +93,8 @@ Importuj odpowiedź GET przez adres HTTP(S) lub obsługiwany wariant polecenia c
 ### Zapis i odzyskiwanie zmian
 
 Zapis atomowy uwzględnia zmiany na dysku, zachowuje BOM i zakończenia wierszy. Porównuj karty, stan z dysku, lokalny Git HEAD lub do 100 różnych zapisanych wersji pliku. Przywrócenie migawki zmienia zawartość karty. Dopiero ⌘S zapisuje ją na dysku. Integracja z Git odczytuje dane bez tworzenia commitów i zmian w indeksie Git.
+
+Edytor zapisuje brudnopisy podczas pisania. Jeśli brudnopis jest uszkodzony, próbuje odzyskać kartę z poprzedniej lokalnej kopii sesji. Przeczytaj komunikat o odzyskiwaniu i przed zapisem sprawdź przywróconą treść.
 
 <a id="size"></a>
 

@@ -61,7 +61,7 @@ skojarzeń plików ani ustawień rozszerzeń.
 ## GitHub Releases · wersje rozwojowe
 
 Wersja 0.1.1 jest pierwszym pakietem z kluczem weryfikacji aktualizacji.
-Zainstaluj ją z DMG, także jeśli korzystasz z 0.1.0. To wersja testowa
+Przy pierwszej instalacji lub przejściu z 0.1.0 pobierz najnowszy DMG. Od 0.1.1 można skorzystać z okna „O aplikacji”. To wersja testowa
 z podpisem ad hoc, bez certyfikatu Developer ID i notaryzacji Apple.
 macOS może odmówić uruchomienia. Nie wyłączaj zabezpieczeń systemu.
 Podpis manifestu chroni kolejne aktualizacje. Nie potwierdza tożsamości

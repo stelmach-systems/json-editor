@@ -18,6 +18,7 @@ mod tree_edit;
 mod undo;
 mod tree;
 mod versions;
+mod session;
 mod tools;
 mod updates;
 
@@ -59,6 +60,7 @@ struct Open {
     revision: u32,
     // Undo restores a content state, but always creates a fresh IPC revision.
     state_id: u32,
+    draft_hash: std::sync::OnceLock<String>,
     tree: std::sync::Mutex<tree::Projection>,
     grid: std::sync::Mutex<Option<tools::Grid>>,
 }
@@ -128,7 +130,7 @@ impl Open {
         let revision = NEXT.fetch_add(1, Ordering::Relaxed);
         Open {
             doc, warnings, lines, wraps, editable, tree_editable: editable, revision, state_id: revision,
-            history: Default::default(), focus: None, tree: Default::default(), grid: Default::default(),
+            draft_hash: Default::default(), history: Default::default(), focus: None, tree: Default::default(), grid: Default::default(),
         }
     }
 
@@ -410,7 +412,7 @@ async fn open_document(
         .unwrap_or_else(|| modes::for_path(&path));
     let restoring = draft.is_some() || raw.is_some();
     let read_path = match draft {
-        Some(key) => versions::draft_path(&app, &key)?,
+        Some(key) => session::draft_path(&session_path(&app)?, &key)?,
         None => std::path::PathBuf::from(&path),
     };
     let (open, meta, parse_ms) = tauri::async_runtime::spawn_blocking(move || {
@@ -540,22 +542,39 @@ fn write_atomic(target: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
 fn checked_write(target: &std::path::Path, bytes: &[u8],
     check: impl FnOnce(&std::path::Path) -> std::io::Result<bool>) -> std::io::Result<()> {
     use std::io::Write;
-    // Write through symlinks instead of replacing the link itself.
-    let target = std::fs::canonicalize(target).unwrap_or_else(|_| target.to_path_buf());
+    use std::os::unix::fs::OpenOptionsExt;
+    // Preserve valid links and never replace a dangling link or a special file.
+    let target = match std::fs::canonicalize(target) {
+        Ok(path) => path,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && !target.is_symlink() => target.to_owned(),
+        Err(e) => return Err(e),
+    };
+    let permissions = match std::fs::metadata(&target) {
+        Ok(m) if m.is_file() => Some(m.permissions()),
+        Ok(_) => return Err(std::io::Error::other("not a regular file")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e),
+    };
     let dir = target.parent().ok_or_else(|| std::io::Error::other("file has no parent folder"))?;
-    let name = target.file_name().ok_or_else(|| std::io::Error::other("file has no name"))?.to_string_lossy();
     static TEMP_ID: AtomicU32 = AtomicU32::new(0);
-    let nonce = TEMP_ID.fetch_add(1, Ordering::Relaxed);
-    let temp = dir.join(format!(".{name}.{}.{nonce}.tmp", std::process::id()));
-    let mut file = std::fs::File::create_new(&temp)?;
+    let (temp, mut file) = loop {
+        let nonce = TEMP_ID.fetch_add(1, Ordering::Relaxed);
+        let temp = dir.join(format!(".json-editor.{}.{nonce}.tmp", std::process::id()));
+        match std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&temp) {
+            Ok(file) => break (temp, file),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    };
     let result = (|| {
         file.write_all(bytes)?;
+        if let Some(permissions) = permissions { file.set_permissions(permissions)?; }
         file.sync_all()?;
-        if let Ok(meta) = std::fs::metadata(&target) {
-            std::fs::set_permissions(&temp, meta.permissions())?;
-        }
         if !check(&target)? { return std::fs::remove_file(&temp); }
-        std::fs::rename(&temp, &target)
+        std::fs::rename(&temp, &target)?;
+        // Some volumes do not support directory sync. The rename has already committed.
+        let _ = std::fs::File::open(dir).and_then(|d| d.sync_all());
+        Ok(())
     })();
     if result.is_err() {
         let _ = std::fs::remove_file(&temp);
@@ -965,17 +984,17 @@ fn session_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
 
 /// Open tabs and unsaved text from the last run, as stored by the interface.
 #[tauri::command]
-fn load_session(app: tauri::AppHandle) -> Result<Option<String>, String> {
-    match std::fs::read_to_string(session_path(&app)?) {
-        Ok(data) => Ok(Some(data)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(e.to_string()),
-    }
+async fn load_session(app: tauri::AppHandle) -> Result<session::Loaded, String> {
+    let path = session_path(&app)?;
+    tauri::async_runtime::spawn_blocking(move || session::load(&path))
+        .await.map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn save_session(app: tauri::AppHandle, data: String, state: State<'_, AppState>) -> Result<(), String> {
-    versions::persist(&app, &data, &state)
+async fn save_session(app: tauri::AppHandle, data: String) -> Result<(), String> {
+    let path = session_path(&app)?;
+    tauri::async_runtime::spawn_blocking(move || session::persist(&path, &data, &app.state::<AppState>()))
+        .await.map_err(|e| e.to_string())?
 }
 
 /// File given on the command line (`json-editor file.json`), if any.

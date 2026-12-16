@@ -8,8 +8,9 @@ Wersja aplikacji pochodzi z `app/src-tauri/tauri.conf.json`. Numer kompilacji
 to `bundle.macOS.bundleVersion`, zapisywany jako `CFBundleVersion`. W oknie
 „O aplikacji” nazwa autora i licencja pochodzą z `app/src-tauri/Cargo.toml`.
 
-Kompilacja bez klucza publicznego informuje o braku konfiguracji przed próbą
-pobrania manifestu. Wydanie dystrybucyjne zawiera adres repozytorium wydań
+W kompilacji bez konfiguracji dystrybucyjnej ręczne sprawdzenie porównuje
+wersję z publiczną gałęzią `main`. Sam wynik porównania nie pozwala pobrać
+instalatora. Wydanie dystrybucyjne zawiera adres repozytorium wydań
 i publiczny klucz weryfikacyjny. Klient nie korzysta z konta GitHub ani
 tokenów. Kompilację z pierwszym kluczem trzeba raz zainstalować ręcznie.
 Starsza wersja bez klucza nie ma jak zweryfikować nowego wydania.

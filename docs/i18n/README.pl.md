@@ -106,7 +106,7 @@ W pojedynczej próbie na Apple M5 z macOS 27.0.1 parser w wersji release przetwo
 
 ## Prywatność i dane lokalne
 
-Bez konta i telemetrii. Pliki lokalne można edytować bez internetu. Z sieci korzystają import z adresu URL, pobranie wybranego schematu, otwieranie linków oraz sprawdzanie aktualizacji w skonfigurowanym wydaniu. Ta wersja nie ma aktywnego kanału aktualizacji.
+Bez konta i telemetrii. Pliki lokalne można edytować bez internetu. Z sieci korzystają import z adresu URL, pobranie wybranego schematu, otwieranie linków oraz ręczne sprawdzanie aktualizacji. **Sprawdź aktualizacje** odczytuje numer wersji z `app/src-tauri/tauri.conf.json` na gałęzi `main` na GitHubie. Porównanie obejmuje wyłącznie numer wersji. Ta kompilacja nie pobiera instalatorów.
 
 Brudnopisy, ostatnie ścieżki i historia mogą zawierać oryginalne dane. Chroń katalog `~/Library/Application Support/com.stelmachsystems.jsoneditor/`. Aplikacja nie szyfruje dodatkowo tych kopii. W zgłoszeniach używaj fikcyjnych danych.
 

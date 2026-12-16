@@ -78,7 +78,7 @@ Hasta 20 MiB se abren el texto y el árbol. Si se supera ese tamaño o si el arc
 
 ## Privacidad
 
-Sin cuenta ni telemetría. Los borradores y el historial pueden guardar el contenido completo. La importación por URL y la descarga de esquemas usan la red a petición tuya. El canal de actualizaciones está inactivo.
+Sin cuenta ni telemetría. Los borradores y el historial pueden guardar el contenido completo. La importación por URL y la descarga de esquemas usan la red a petición tuya. La comprobación manual compara la versión con la rama `main` de GitHub sin descargar ningún instalador.
 
 <a id="keys"></a>
 

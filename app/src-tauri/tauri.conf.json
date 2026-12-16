@@ -30,7 +30,7 @@
       { "ext": ["json", "geojson", "json5", "jsonc", "jsonl", "ndjson"], "name": "JSON document", "role": "Editor", "rank": "Alternate" },
       { "ext": ["yaml", "yml", "toml", "xml"], "name": "Structured text", "role": "Editor", "rank": "Alternate" }
     ],
-    "macOS": { "minimumSystemVersion": "15.0", "bundleVersion": "1" },
+    "macOS": { "minimumSystemVersion": "15.0", "bundleVersion": "2" },
     "targets": [
       "app",
       "dmg"

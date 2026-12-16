@@ -78,7 +78,7 @@ Fino a 20 MiB si aprono testo e albero. Oltre tale soglia o oltre 10 MiB con una
 
 ## Privacy
 
-Nessun account o telemetria. Bozze e cronologia possono contenere copie complete. Importazione da URL e download degli schemi usano la rete su richiesta. Il canale degli aggiornamenti è inattivo.
+Nessun account o telemetria. Bozze e cronologia possono contenere copie complete. Importazione da URL e download degli schemi usano la rete su richiesta. Il controllo manuale confronta la versione con il ramo `main` su GitHub senza scaricare un programma di installazione.
 
 <a id="keys"></a>
 

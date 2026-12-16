@@ -78,7 +78,7 @@ Jusqu’à 20 Mio, le texte et l’arbre s’ouvrent ensemble. Au-delà, ou au-d
 
 ## Confidentialité
 
-Sans compte ni télémétrie. Les brouillons et l’historique peuvent contenir des copies intégrales. L’import par URL et le téléchargement de schémas utilisent le réseau sur demande. Le canal de mise à jour est inactif.
+Sans compte ni télémétrie. Les brouillons et l’historique peuvent contenir des copies intégrales. L’import par URL et le téléchargement de schémas utilisent le réseau sur demande. La vérification manuelle compare le numéro de version à celui de la branche `main` sur GitHub sans télécharger de programme d’installation.
 
 <a id="keys"></a>
 

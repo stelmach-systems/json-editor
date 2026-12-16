@@ -177,10 +177,12 @@ Kliknij ikonę **ⓘ**, wybierz **O aplikacji JSON Editor** w menu macOS lub
 wyszukaj polecenie w ⌘K. Numer wersji, kompilacja, autor i licencja są
 dostępne bez sieci. **Sprawdź aktualizacje** wysyła żądanie wyłącznie po
 wywołaniu polecenia. Aplikacja nie wysyła danych otwartych dokumentów.
-Pobranie wymaga osobnego kliknięcia. Po weryfikacji można pokazać DMG
-w Finderze. Aplikacja nie instaluje aktualizacji automatycznie.
-Kompilacja bez klucza sygnalizuje brak konfiguracji aktualizacji przed
-połączeniem z siecią. Pierwszą wersję z kluczem trzeba zainstalować ręcznie.
+W kompilacji lokalnej aplikacja porównuje numer wersji z plikiem
+`app/src-tauri/tauri.conf.json` na gałęzi `main`. Zmiany kodu bez podniesienia
+numeru wersji nie są wykrywane. Przycisk **Otwórz GitHub** prowadzi do
+źródeł i instrukcji kompilacji. Edytor nie instaluje aktualizacji automatycznie.
+W wydaniu z osobno skonfigurowanym kanałem pakietów można pobrać DMG
+po sprawdzeniu podpisu manifestu i pokazać zweryfikowany plik w Finderze.
 [Konfiguracja wydania i weryfikacja kanału](../RELEASE.md#konfiguracja-dystrybucyjna).
 
 ### Składnia pliku

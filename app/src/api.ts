@@ -246,6 +246,7 @@ export interface AppDetails {
   version: string;
   build: string;
   project: string;
+  sourceBuild: boolean;
   author: string;
   license: string;
 }
@@ -259,7 +260,10 @@ export interface Release {
 
 export const appDetails = () => invoke<AppDetails>("app_details");
 export const openProject = () => invoke<void>("open_project");
-export const checkUpdate = () => invoke<Release | null>("check_update");
+type UpdateCheck =
+  | { kind: "source"; version: string; newer: boolean }
+  | { kind: "binary"; release: Release | null };
+export const checkUpdate = () => invoke<UpdateCheck>("check_update");
 export const downloadUpdate = (version: string) => invoke<void>("download_update", { version });
 export const cancelUpdate = () => invoke<void>("cancel_update");
 export const revealUpdate = () => invoke<void>("reveal_update");

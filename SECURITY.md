@@ -12,5 +12,5 @@ In private, include the affected version, platform, impact and minimal steps usi
 
 - Session state, drafts, saved versions and recent file paths can outlive a tab. Treat `~/Library/Application Support/com.stelmachsystems.jsoneditor/` and its backups as sensitive. The editor adds no encryption to these copies.
 - Review destinations and headers before importing an HTTP request. Fetching a schema contacts its provider. JWT inspection decodes data without authenticating it.
-- Local source builds have no configured update channel by default. Keep key material, provisioning profiles and release credentials outside the checkout.
+- Manual checks in local builds read the version from the public GitHub source tree. This comparison cannot authorize a package download. Keep key material, provisioning profiles and release credentials outside the checkout.
 - Review both the current tree and Git history before sharing a repository. If a secret ever enters version control, revoke or rotate it and address the history before sharing.

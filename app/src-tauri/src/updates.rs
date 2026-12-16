@@ -38,18 +38,22 @@ fn repo() -> Option<&'static str> {
     option_env!("JSON_EDITOR_RELEASE_REPO").and_then(channel)
 }
 
-fn project() -> String {
-    format!(
-        "https://github.com/{}",
-        repo().unwrap_or("stelmach-systems/json-editor")
-    )
+const PROJECT: &str = "https://github.com/stelmach-systems/json-editor";
+const SOURCE_CONFIG: &str = "https://raw.githubusercontent.com/stelmach-systems/json-editor/main/app/src-tauri/tauri.conf.json";
+
+// Only an unconfigured source build may use the informational version check.
+// Never fall back to unsigned metadata after a release check fails.
+fn source_build() -> bool {
+    option_env!("JSON_EDITOR_RELEASE_REPO").is_none() && PUBLIC_KEY.is_empty()
 }
 
 #[derive(Serialize)]
 pub struct About {
     version: String,
     build: String,
-    project: String,
+    project: &'static str,
+    #[serde(rename = "sourceBuild")]
+    source_build: bool,
     author: &'static str,
     license: &'static str,
 }
@@ -77,7 +81,8 @@ pub fn app_details(app: tauri::AppHandle) -> About {
             .or_else(|| app.config().bundle.macos.bundle_version.clone())
             .unwrap_or_else(|| version.clone()),
         version,
-        project: project(),
+        project: PROJECT,
+        source_build: source_build(),
         author: env!("CARGO_PKG_AUTHORS"),
         license: env!("CARGO_PKG_LICENSE"),
     }
@@ -108,7 +113,7 @@ pub fn open_link(url: String) -> Outcome<()> {
 
 #[tauri::command]
 pub fn open_project() -> Outcome<()> {
-    open(&[project().as_ref()])
+    open(&[PROJECT.as_ref()])
 }
 
 #[derive(Deserialize)]
@@ -250,6 +255,27 @@ fn fetch(asset: &str, dest: &Path, limit: u64, stop: &AtomicBool) -> Outcome<()>
     cancelled(stop)?;
     let repo = repo().ok_or("unavailable")?;
     let url = format!("https://github.com/{repo}/releases/{asset}");
+    fetch_https(
+        &url,
+        dest,
+        limit,
+        stop,
+        if asset.starts_with("latest/") {
+            "18"
+        } else {
+            "300"
+        },
+    )
+}
+
+fn fetch_https(
+    url: &str,
+    dest: &Path,
+    limit: u64,
+    stop: &AtomicBool,
+    timeout: &str,
+) -> Outcome<()> {
+    cancelled(stop)?;
     let mut child = Command::new("/usr/bin/curl")
         .args([
             "-q",
@@ -267,11 +293,7 @@ fn fetch(asset: &str, dest: &Path, limit: u64, stop: &AtomicBool) -> Outcome<()>
             "--connect-timeout",
             "8",
             "--max-time",
-            if asset.starts_with("latest/") {
-                "18"
-            } else {
-                "300"
-            },
+            timeout,
             "--max-filesize",
             &limit.to_string(),
             "--output",
@@ -420,16 +442,55 @@ fn root(app: &tauri::AppHandle) -> Outcome<PathBuf> {
     Ok(dir)
 }
 
+#[derive(Serialize, Debug)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum UpdateCheck {
+    Source { version: String, newer: bool },
+    Binary { release: Option<Release> },
+}
+
+fn source_version(data: &[u8], current: &Version) -> Outcome<UpdateCheck> {
+    #[derive(Deserialize)]
+    struct SourceConfig {
+        identifier: String,
+        version: String,
+    }
+    let config: SourceConfig = serde_json::from_slice(data).map_err(|_| "invalidSource")?;
+    let version = Version::parse(&config.version).map_err(|_| "invalidSource")?;
+    if config.identifier != "com.stelmachsystems.jsoneditor"
+        || !version.pre.is_empty()
+        || !version.build.is_empty()
+    {
+        return Err("invalidSource");
+    }
+    Ok(UpdateCheck::Source {
+        version: config.version,
+        newer: &version > current,
+    })
+}
+
+fn check_source(root: &Path, current: &Version, stop: &AtomicBool) -> Outcome<UpdateCheck> {
+    let dir = Workspace::new(root)?;
+    let config = dir.0.join("source.json");
+    fetch_https(SOURCE_CONFIG, &config, 64 * 1024, stop, "18").map_err(|error| match error {
+        "unavailable" | "invalidRelease" => "invalidSource",
+        other => other,
+    })?;
+    cancelled(stop)?;
+    source_version(&fs::read(config).map_err(|_| "storage")?, current)
+}
+
 #[tauri::command]
-pub async fn check_update(app: tauri::AppHandle) -> Outcome<Option<Release>> {
+pub async fn check_update(app: tauri::AppHandle) -> Outcome<UpdateCheck> {
     tauri::async_runtime::spawn_blocking(move || {
-        app.state::<Updates>().check(
-            &root(&app)?,
-            &app.package_info().version,
-            &macos()?,
-            PUBLIC_KEY,
-            fetch,
-        )
+        let state = app.state::<Updates>();
+        let current = &app.package_info().version;
+        let dir = root(&app)?;
+        if source_build() {
+            return state.run(|stop| check_source(&dir, current, stop));
+        }
+        let release = state.check(&dir, current, &macos()?, PUBLIC_KEY, fetch)?;
+        Ok(UpdateCheck::Binary { release })
     })
     .await
     .map_err(|_| "unavailable")?
@@ -568,6 +629,40 @@ mod tests {
             "unavailable"
         );
         assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn source_check_compares_versions_without_offering_an_installer() {
+        let bytes = br#"{"identifier":"com.stelmachsystems.jsoneditor","version":"0.10.0"}"#;
+        for (minor, expected) in [(9, true), (10, false), (11, false)] {
+            let check = source_version(bytes, &Version::new(0, minor, 0)).unwrap();
+            assert_eq!(
+                serde_json::to_value(check).unwrap(),
+                serde_json::json!({"kind":"source", "version":"0.10.0", "newer":expected})
+            );
+        }
+        let current = Version::new(0, 1, 0);
+        assert!(source_version(include_bytes!("../tauri.conf.json"), &current).is_ok());
+        for data in [
+            r#"{"identifier":"other","version":"2.0.0"}"#,
+            r#"{"identifier":"com.stelmachsystems.jsoneditor","version":"x"}"#,
+            r#"{"identifier":"com.stelmachsystems.jsoneditor","version":"1.0.0-rc.1"}"#,
+            "<html>Not found</html>",
+        ] {
+            assert_eq!(
+                source_version(data.as_bytes(), &current).unwrap_err(),
+                "invalidSource"
+            );
+        }
+    }
+
+    #[test]
+    fn source_check_honours_cancellation_and_removes_temporary_files() {
+        let temp = Workspace::new(&std::env::temp_dir()).unwrap();
+        let err =
+            check_source(&temp.0, &Version::new(0, 1, 0), &AtomicBool::new(true)).unwrap_err();
+        assert_eq!(err, "cancelled");
+        assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
     }
 
     #[test]

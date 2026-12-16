@@ -16,6 +16,6 @@ JSON Editor is a source preview for Apple Silicon Macs running macOS 15 or later
 
 ## Distribution
 
-The focus is the GitHub source project. Local builds include an optional Finder extension. No binary release or active update feed is promised. Any future downloadable build needs separate signing, verification and an end-to-end update test.
+The focus is the GitHub source project. Local builds include an optional Finder extension. No binary release or active installer feed is promised. Any future downloadable build needs separate signing, verification and an end-to-end update test.
 
 See the [current feature matrix and test notes in Polish](SPEC.md) and [contribution guide](CONTRIBUTING.md).

@@ -2,6 +2,7 @@
 //! receives the rows and lines that are currently visible.
 
 mod diagnostics;
+mod columns;
 mod endings;
 mod save;
 mod history;
@@ -61,6 +62,8 @@ struct Open {
     // Undo restores a content state, but always creates a fresh IPC revision.
     state_id: u32,
     draft_hash: std::sync::OnceLock<String>,
+    wide_counts: std::sync::Mutex<HashMap<NodeId, usize>>,
+    columns: columns::Columns,
     tree: std::sync::Mutex<tree::Projection>,
     grid: std::sync::Mutex<Option<tools::Grid>>,
 }
@@ -123,41 +126,40 @@ impl Open {
 
     fn parse(text: Vec<u8>, editable: bool, dialect: Dialect) -> Self {
         let doc = Document::parse_as(text, dialect);
-        let lines = LineIndex::new(doc.src());
         static NEXT: AtomicU32 = AtomicU32::new(1);
-        let warnings = diagnostics::duplicates(&doc);
-        let wraps = if editable { vec![] } else { overview::wraps(doc.src(),&lines) };
+        let layout = || {
+            let lines = LineIndex::new(doc.src());
+            let wraps = if editable { vec![] } else { overview::wraps(doc.src(), &lines) };
+            (lines, wraps)
+        };
+        let ((lines, wraps), warnings) = if doc.src().len() >= 8 * 1024 * 1024 && !doc.nodes.is_empty() {
+            std::thread::scope(|scope| {
+                let worker = std::thread::Builder::new().spawn_scoped(scope, layout);
+                let warnings = diagnostics::duplicates(&doc);
+                let index = worker.ok().and_then(|w| w.join().ok()).unwrap_or_else(layout);
+                (index, warnings)
+            })
+        } else {
+            (layout(), diagnostics::duplicates(&doc))
+        };
         let revision = NEXT.fetch_add(1, Ordering::Relaxed);
         Open {
             doc, warnings, lines, wraps, editable, tree_editable: editable, revision, state_id: revision,
-            draft_hash: Default::default(), history: Default::default(), focus: None, tree: Default::default(), grid: Default::default(),
+            columns: Default::default(), wide_counts: Default::default(), draft_hash: Default::default(), history: Default::default(), focus: None, tree: Default::default(), grid: Default::default(),
         }
+    }
+
+    fn child_count(&self, id: NodeId) -> usize {
+        // Count small branches directly. Cache expensive counts for this immutable revision.
+        let count = || self.doc.children(id).count();
+        if self.doc.node(id).next - id < 4096 { return count(); }
+        let Ok(mut cache) = self.wide_counts.lock() else { return count(); };
+        if cache.len() >= 4096 { cache.clear(); }
+        *cache.entry(id).or_insert_with(count)
     }
 
     fn line_bytes(&self, line: usize) -> &[u8] {
         &self.doc.src()[self.lines.range(line, 1)]
-    }
-
-    /// Column in UTF-16 units, which is what the editing component counts in.
-    fn column16(&self, line: usize, byte_col: u32) -> usize {
-        let bytes = self.line_bytes(line);
-        let end = (byte_col as usize).min(bytes.len());
-        String::from_utf8_lossy(&bytes[..end]).encode_utf16().count()
-    }
-
-    fn byte_offset(&self, line: usize, column16: usize) -> u32 {
-        let start = self.lines.range(line, 1).start;
-        let text = String::from_utf8_lossy(self.line_bytes(line));
-        let mut units = 0;
-        let mut bytes = 0;
-        for c in text.chars() {
-            if units >= column16 {
-                break;
-            }
-            units += c.len_utf16();
-            bytes += c.len_utf8();
-        }
-        (start + bytes) as u32
     }
 
     fn check_node(&self, node: NodeId) -> Result<(), String> {
@@ -332,8 +334,7 @@ fn make_row(open: &Open, id: NodeId, index: Option<usize>) -> Row {
         parent: (node.parent != NONE).then_some(node.parent),
         // Keys are shown as the text they denote (escapes resolved), which is
         // also what renaming takes as input.
-        label: key_value(open, id)
-            .map(|k| clip(k.as_bytes(), MAX_PREVIEW_BYTES))
+        label: key_label(open, id)
             .or_else(|| index.map(|i| i.to_string())),
         has_key: node.key_start != NONE,
         kind: kind_name(node.kind),
@@ -342,7 +343,7 @@ fn make_row(open: &Open, id: NodeId, index: Option<usize>) -> Row {
             Kind::Array => String::new(),
             _ => clip(open.doc.text(id), MAX_PREVIEW_BYTES),
         },
-        child_count: container.then(|| open.doc.children(id).count()),
+        child_count: container.then(|| open.child_count(id)),
         line,
         // Native viewport coordinates use bytes to avoid scanning a minified document.
         column: if open.editable { open.column16(line, byte_col) } else { byte_col as usize },
@@ -542,6 +543,12 @@ fn write_atomic(target: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
 fn checked_write(target: &std::path::Path, bytes: &[u8],
     check: impl FnOnce(&std::path::Path) -> std::io::Result<bool>) -> std::io::Result<()> {
     use std::io::Write;
+    stage_with(target, |file| file.write_all(bytes), check)
+}
+
+fn stage_with(target: &std::path::Path,
+    write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+    check: impl FnOnce(&std::path::Path) -> std::io::Result<bool>) -> std::io::Result<()> {
     use std::os::unix::fs::OpenOptionsExt;
     // Preserve valid links and never replace a dangling link or a special file.
     let target = match std::fs::canonicalize(target) {
@@ -567,7 +574,7 @@ fn checked_write(target: &std::path::Path, bytes: &[u8],
         }
     };
     let result = (|| {
-        file.write_all(bytes)?;
+        write(&mut file)?;
         if let Some(permissions) = permissions { file.set_permissions(permissions)?; }
         file.sync_all()?;
         if !check(&target)? { return std::fs::remove_file(&temp); }
@@ -631,8 +638,9 @@ fn path_at(doc: DocId, line: usize, column: usize, state: State<'_, AppState>) -
 
 /// Virtual text rows, including continuations of long lines.
 #[tauri::command]
-fn lines(doc: DocId, first: usize, count: usize, state: State<'_, AppState>) -> Result<Vec<String>, String> {
+fn lines(doc: DocId, revision: u32, first: usize, count: usize, state: State<'_, AppState>) -> Result<Vec<String>, String> {
     let open = state.get(doc)?;
+    if open.revision != revision { return Err("treeBusy".into()); }
     let total = overview::row_count(&open);
     Ok((first..total.min(first.saturating_add(count.min(MAX_LINES_PER_CALL))))
         .map(|n| String::from_utf8_lossy(overview::row_bytes(&open,n)).into_owned()).collect())

@@ -111,7 +111,7 @@ export const saveDocument = (doc: number, text: string | null, path: string | nu
 export const transform = (text: string, kind: TransformKind, indent?: string, prefix?: string, dialect: Dialect = "json") =>
   invoke<Transformed>("transform", { text, kind, indent, prefix, dialect });
 export const pathAt = (doc: number, line: number, column: number) => invoke<Crumb[]>("path_at", { doc, line, column });
-export const fetchLines = (doc: number, first: number, count: number) => invoke<string[]>("lines", { doc, first, count });
+export const fetchLines = (doc: number, revision: number, first: number, count: number) => invoke<string[]>("lines", { doc, revision, first, count });
 export const fetchPath = (doc: number, node: number) => invoke<Crumb[]>("node_path", { doc, node });
 export const pathFormats = (doc: number, node: number) => invoke<PathFormats>("path_formats", { doc, node });
 export const nodeText = (doc: number, node: number) => invoke<string>("node_text", { doc, node });
@@ -198,8 +198,8 @@ export interface TreePage {
   expanded: string[];
   target: number | null;
 }
-export const treePage = (doc: number, view: { expanded: string[]; filter: string }, first: number, limit: number, reveal: number | null) =>
-  invoke<TreePage>("tree_page", { doc, view, first, limit, reveal });
+export const treePage = (doc: number, revision: number, view: { expanded: string[]; filter: string }, first: number, limit: number, reveal: number | null) =>
+  invoke<TreePage>("tree_page", { doc, revision, view, first, limit, reveal });
 export const changeLarge = (doc: number, revision: number, op: TreeOp | null, snapshot: number | null, direction?: HistoryAction) =>
   invoke<DocInfo>("change_large", { doc, revision, op, snapshot, direction });
 export const snapshotText = (doc: number) => invoke<string>("snapshot_text", { doc });

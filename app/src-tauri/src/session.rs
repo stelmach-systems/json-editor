@@ -1,9 +1,8 @@
 //! The current and previous snapshots share immutable large draft files.
 use super::*;
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::fs;
-use std::io::{self, Read};
+use std::io;
 use std::path::{Path, PathBuf};
 
 const BACKUP: &str = "session.previous.json";
@@ -98,19 +97,9 @@ fn valid_tab(file: &Path, tab: &Value) -> bool {
     let Some(hash) = hash else {
         return tab["sha256"].is_null();
     };
-    let Ok(mut source) = fs::File::open(path) else {
-        return false;
-    };
-    let mut digest = Sha256::new();
-    let mut buffer = [0; 65536];
-    loop {
-        match source.read(&mut buffer) {
-            Ok(0) => break,
-            Ok(n) => digest.update(&buffer[..n]),
-            Err(_) => return false,
-        }
-    }
-    save::hex_digest(&digest.finalize()) == hash
+    fs::File::open(path)
+        .and_then(|source| save::digest_stream(source, io::sink()))
+        .is_ok_and(|digest| digest == hash)
 }
 
 pub(super) fn load(file: &Path) -> Result<Loaded, String> {

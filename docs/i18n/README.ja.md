@@ -6,9 +6,9 @@
 
 JSON Editor は API レスポンス、設定ファイル、エクスポートしたデータを Mac 上で扱うエディタです。ツリーで値を変更すると、対応するテキストをすぐに確認できます。Rust のインデックスが原文の位置を記録するため、ほかの数値の表記、キーの順序、重複したキーが保たれます。
 
-**開発プレビュー · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**開発プレビュー · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Apple Silicon 版をダウンロード · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Apple Silicon 版をダウンロード · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 DMG を開き、JSON Editor を「アプリケーション」にドラッグします。更新は About で確認できます。Apple の公証を受けていないため、macOS が起動をブロックする場合があります。
 
@@ -79,6 +79,8 @@ scripts/bundle-macos.sh
 20 MiB 以下ではテキストとツリーを並べます。20 MiB を超える場合、または 10 MiB を超えて 1 MiB より長い行がある場合はツリー編集を優先します。1,000,000,000 バイトを超えると 64 KiB 単位の読み取り専用表示になります。計測対象は解析とインデックス作成のみです。
 
 [jsonbench](../../scripts/bench-macos.sh) · Apple M5 · macOS 27.0.1 · 99 MiB · 5 333 331 nodes · 159.39 ms (Rust parser + index, n = 1)
+
+数百万行のツリーでは、フィルターの横で展開する深さを選択してください。エディターは512行ごとに位置を記録し、スクロールに合わせて表示範囲の行を再構成します。
 
 <a id="local"></a>
 

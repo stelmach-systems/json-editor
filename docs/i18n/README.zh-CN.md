@@ -6,9 +6,9 @@
 
 JSON Editor 是一款在 Mac 本地处理 API 响应、配置文件和导出数据的编辑器。在树中直接修改值，就能在原文中查看结果。Rust 索引记录原文位置，因此修改单个值时，相邻数字的写法、键的顺序和重复的键都能保留。
 
-**开发预览版 · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**开发预览版 · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[下载 Apple Silicon 版 · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[下载 Apple Silicon 版 · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 打开 DMG，将 JSON Editor 拖入“应用程序”。在 About 中检查更新。此版本未经 Apple 公证，macOS 可能会阻止启动。
 
@@ -79,6 +79,8 @@ scripts/bundle-macos.sh
 不超过 20 MiB 时并排显示文本和树。超过 20 MiB，或超过 10 MiB 且有一行长于 1 MiB 时，优先使用树编辑。超过 1,000,000,000 字节时只能按 64 KiB 分页查看。下方计时仅包括解析和建立索引。
 
 [jsonbench](../../scripts/bench-macos.sh) · Apple M5 · macOS 27.0.1 · 99 MiB · 5 333 331 nodes · 159.39 ms (Rust parser + index, n = 1)
+
+对于包含数百万行的树，请在筛选框旁选择展开深度。编辑器每隔 512 行记录一次位置，并在滚动时重建可见行。
 
 <a id="local"></a>
 

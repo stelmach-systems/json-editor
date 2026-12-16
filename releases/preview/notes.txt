@@ -1,7 +1,7 @@
-JSON Editor 0.1.2 · Apple Silicon · macOS 15+
+JSON Editor 0.1.3 · Apple Silicon · macOS 15+
 
 PL
-Edytor zapisuje brudnopisy także podczas ciągłego pisania. Przy starcie sprawdza ich zawartość i w razie uszkodzenia próbuje odzyskać karty z poprzedniej kopii sesji. Sprawdź odzyskane dokumenty przed zapisaniem. Aplikacja zgłasza błędy zapisu sesji i historii. Wersja rozwojowa z podpisem ad hoc, bez notaryzacji Apple. macOS może zablokować uruchomienie.
+Szybsze indeksowanie i filtrowanie dużych dokumentów. Rozwijanie drzewa do wybranego poziomu wymaga mniej pamięci. Przewijanie pomija nieaktualne żądania, a historia wersji czyta pliki porcjami. Poprawiono nawigację po długich wierszach z Unicode. Zapisz dokumenty przed instalacją. Wydanie rozwojowe z podpisem ad hoc, bez notaryzacji Apple.
 
 EN
-Drafts are saved even during continuous typing. On startup the editor checks their integrity and tries to recover damaged tabs from the previous session snapshot. Review recovered documents before saving. Session and history failures are reported separately. This ad hoc signed development preview has no Apple notarization. macOS may block it from opening.
+Faster indexing and filtering on large documents. Expanding the tree by depth uses less memory. Scrolling skips obsolete requests and history reads files in chunks. More accurate navigation on long lines with Unicode. Save your documents before installing. This ad hoc signed development preview has no Apple notarization.

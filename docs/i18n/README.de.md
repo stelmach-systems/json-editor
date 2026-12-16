@@ -6,9 +6,9 @@
 
 JSON Editor ist ein lokaler macOS-Editor für API-Antworten, Konfigurationen und Datenexporte. Wähle einen Wert im Baum und bearbeite ihn direkt. Der Rust-Index verweist auf den Originaltext. Benachbarte Zahlen, doppelte Schlüssel und die Reihenfolge bleiben bei dieser Änderung erhalten.
 
-**Entwicklungsversion · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Entwicklungsversion · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Für Apple Silicon herunterladen · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Für Apple Silicon herunterladen · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Öffne das DMG und ziehe JSON Editor in Programme. Updates findest du unter „About“. Ohne Apple-Notarisierung kann macOS den Start blockieren.
 
@@ -79,6 +79,8 @@ Der Editor speichert Entwürfe während der Eingabe. Bei einem beschädigten Ent
 Bis 20 MiB öffnen sich Text und Baum. Darüber oder ab mehr als 10 MiB mit einer Zeile über 1 MiB steht die Baumbearbeitung im Vordergrund. Über 1 000 000 000 Bytes gibt es nur eine Leseansicht mit 64-KiB-Seiten. Die Messung erfasst ausschließlich Parser und Index.
 
 [jsonbench](../../scripts/bench-macos.sh) · Apple M5 · macOS 27.0.1 · 99 MiB · 5 333 331 nodes · 159.39 ms (Rust parser + index, n = 1)
+
+Bei Millionen von Zeilen lässt sich die Tiefe neben dem Filter wählen. Der Editor merkt sich jede 512. Position und rekonstruiert beim Scrollen die sichtbaren Zeilen.
 
 <a id="local"></a>
 

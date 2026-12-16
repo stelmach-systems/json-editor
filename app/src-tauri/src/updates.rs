@@ -671,7 +671,7 @@ mod tests {
             } else {
                 fetch
             };
-        let current = Version::new(0, 1, 1);
+        let current = Version::new(0, 1, 2);
         let release = state
             .check(&temp.0, &current, &macos().unwrap(), PUBLIC_KEY, transport)
             .unwrap()

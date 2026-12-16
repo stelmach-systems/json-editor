@@ -1,6 +1,6 @@
 # JSON Editor na macOS — stan zgodności
 
-Zakres wersji rozwojowej 0.1.2 dla macOS. Ograniczenia i próby opisano według stanu na 16 grudnia 2026 r.
+Zakres wersji rozwojowej 0.1.3 dla macOS. Ograniczenia i próby opisano według stanu na 16 grudnia 2026 r.
 
 „Działa” oznacza funkcję zaimplementowaną w aplikacji. „Częściowo” oznacza odczuwalne ograniczenie zakresu. „Do sprawdzenia” oznacza brak pełnego testu docelowego. Szczegóły testów są na końcu. Nie wszystkie kombinacje funkcji były testowane ręcznie.
 
@@ -13,7 +13,7 @@ Zakres wersji rozwojowej 0.1.2 dla macOS. Ograniczenia i próby opisano według 
 | Język i obsługa | Działa | PL i EN, dymki po najechaniu i z klawiatury, menu systemowe, paleta ⌘K, pasek ścieżki z pozycją kursora. Niskopoziomowe błędy narzędzi mogą być po angielsku. |
 | Układ | Działa | Tekst i drzewo, powyżej 20 MiB domyślnie drzewo. ⇧⌘1 i ⇧⌘2 przełączają panele. Pasek stanu pokazuje diagnostykę, tryb, UTF-8, wcięcia, rozmiar, linie i elementy. |
 | Lokalność | Działa | Bez kont, telemetrii i automatycznego pobierania schematów. Ruch sieciowy na żądanie przy imporcie, pobraniu schematu, otwieraniu linku lub aktualizacji. Historia, brudnopisy i lista ostatnich plików są lokalne. |
-| Informacje i aktualizacje | Częściowo | Autor, wersja, numer kompilacji i licencja są dostępne lokalnie. Ręczne porównanie wersji i numeru kompilacji z gałęzią `main` na GitHubie. Od 0.1.1 pakiet obsługuje podpisane manifesty GitHub Releases, instalację i kopię zapasową. Brak notaryzacji Apple. Instalację i wycofanie sprawdzono w katalogu testowym. [Budowanie aplikacji](RELEASE.md). |
+| Informacje i aktualizacje | Częściowo | Autor, wersja, numer kompilacji i licencja są dostępne lokalnie. Ręczne porównanie wersji i numeru kompilacji z gałęzią `main` na GitHubie. Od 0.1.1 pakiet obsługuje podpisane manifesty GitHub Releases, instalację i kopię zapasową. Brak notaryzacji Apple. Sprawdzono aktualizację 0.1.1 → 0.1.2 w aplikacji oraz wycofanie instalacji w katalogu testowym. [Budowanie aplikacji](RELEASE.md). |
 
 ## Etap 1 — edycja i odporność na błędy
 
@@ -73,7 +73,7 @@ Zakres wersji rozwojowej 0.1.2 dla macOS. Ograniczenia i próby opisano według 
 
 ## Weryfikacja
 
-Na Apple M5 z macOS 27.0.1 wykonano 122 testy Rust, 11 testów Node i 7 testów narzędzi wydania, Clippy z ostrzeżeniami jako błędami, kompilację TypeScript i Vite oraz sprawdzenie przykładowego modelu przez swiftc. Test pliku rzadkiego 1 GiB sprawdza ostatnią stronę, a osobny test sprawdza znak emoji na granicy stron. W osobnej aplikacji QA sprawdzono scalanie elementu w środku tablicy, duże ID, zamianę i ⌘Z, zapytanie jq, generowanie schematu i import CSV.
+Na Apple M5 z macOS 27.0.1 wykonano 131 testów Rust, 13 testów Node i 7 testów narzędzi wydania, Clippy z ostrzeżeniami jako błędami, kompilację TypeScript i Vite oraz sprawdzenie przykładowego modelu przez swiftc. Test pliku rzadkiego 1 GiB sprawdza ostatnią stronę, a osobny test sprawdza znak emoji na granicy stron. W osobnej aplikacji QA sprawdzono scalanie elementu w środku tablicy, duże ID, zamianę i ⌘Z, zapytanie jq, generowanie schematu i import CSV.
 
 Sprawdzono także edycję i zapis YAML z komentarzem, przeniesienie 19-cyfrowego ID do nowej karty JSON, wybór trybu Linie, otwieranie TOML i XML oraz wyszukiwanie tsconfig w katalogu. W jednoliniowym pliku o wielkości 11 MB naprawa dwóch błędów dała poprawny JSON. ⌘Z przywróciło oba błędy oraz stan bez niezapisanych zmian. Po restarcie powróciły wszystkie trzy karty źródłowe. Na śledzonym pliku package.json znacznik Git pojawił się przy zmienionej linii i zniknął po cofnięciu.
 
@@ -92,4 +92,22 @@ Po przeciągnięciu testowego pliku JSON na ikonę w Docku edytor pokazał dokum
 | 95,5 MiB w jednej linii | 21,56 ms | 176,83 ms | 1,54 ms |
 | 150 001 węzłów w głębokim dokumencie | 0,56 ms | 2,17 ms | 0,01 ms |
 
-Jednorazowy pomiar jsonbench w trybie release obejmuje rdzeń. Wymaga osobnego pomiaru czas do interakcji w WebKit. Pakiet lokalny z Quick Look zajmuje około 11 MiB przy celu poniżej 20 MB. Obraz DMG zajmuje 4,6 MiB i przeszedł sprawdzanie sumy kontrolnej. Podpis ad hoc pozwala na lokalne testy. Do potwierdzenia na M4 z macOS 15 pozostają start poniżej 0,5 s, pamięć w spoczynku poniżej 100 MB, 10 MB poniżej 0,5 s, pierwszy widok 100 MB poniżej 1 s, gotowe drzewo poniżej 5 s i reakcja na klawisz poniżej 16 ms. [Procedura pomiarów](scripts/bench-macos.sh).
+Jednorazowy pomiar jsonbench w trybie release obejmuje rdzeń. Wymaga osobnego pomiaru czas do interakcji w WebKit. Pakiet lokalny z Quick Look zajmuje około 11 MiB przy celu poniżej 20 MB. Obraz DMG zajmuje około 4,7 MiB i przeszedł sprawdzanie sumy kontrolnej. Podpis ad hoc pozwala na lokalne testy. Do potwierdzenia na M4 z macOS 15 pozostają start poniżej 0,5 s, pamięć w spoczynku poniżej 100 MB, 10 MB poniżej 0,5 s, pierwszy widok 100 MB poniżej 1 s, gotowe drzewo poniżej 5 s i reakcja na klawisz poniżej 16 ms. [Procedura pomiarów](scripts/bench-macos.sh).
+
+### Duże dokumenty w 0.1.3
+
+Porównanie z wersją 0.1.2 na tym samym Macu M5. W każdej kolumnie podano mediany trzech prób w kolejności 0.1.2 → 0.1.3. Dokumenty pochodzą z `jsongen`. Plik z wcięciami ma 103 786 224 bajty i 5 333 331 węzłów. Minifikowany ma 100 157 654 bajty i 6 956 515 węzłów.
+
+| Operacja w Rust | Z wcięciami | Jedna linia |
+| --- | ---: | ---: |
+| Indeksowanie z diagnostyką i przygotowaniem danych dokumentu | 335,8 → 245,8 ms | 426,0 → 295,7 ms |
+| Przygotowanie drzewa do poziomu 2 | 22,2 → 20,6 ms | 26,6 → 27,3 ms |
+| Przygotowanie drzewa do poziomu 12 | 61,7 → 23,6 ms | 99,6 → 28,5 ms |
+| Filtr `łÓdź` | 411,4 → 222,3 ms | 549,6 → 280,8 ms |
+| Filtr bez wyników | 390,6 → 215,3 ms | 603,8 → 279,0 ms |
+| Zmiana pojedynczej wartości i ponowne indeksowanie | 375,3 → 252,8 ms | 406,4 → 300,0 ms |
+| Szczyt pamięci rezydentnej procesu testowego | 514,8 → 479,5 MiB | 536,8 → 528,1 MiB |
+
+Przy poziomie 12 bufor pozycji wierszy w obu próbkach zmniejszył się ze 192 do 1,75 MiB. To pojemność struktur pomocniczych. Edytor nadal potrzebuje pamięci na treść, indeks węzłów, historię cofania i nowy stan podczas edycji. Ręczne rozwijanie poszczególnych gałęzi i filtr korzystają z odrębnej listy pozycji.
+
+[Skrypt pomiarowy](scripts/bench-tree.sh) uruchamia po jednej próbie na plik w profilu testowym z optymalizacją poziomu 3 dla `jsoncore` i `json-editor-app`. Do porównania użyto tego samego scenariusza na kodzie 0.1.2 oraz 0.1.3. Szczyt RSS zmierzono przez `/usr/bin/time -l` dla osobnego procesu testowego każdego pliku. Czasy operacji nie obejmują odczytu pliku, IPC, wyświetlania ani reakcji WebKit. Różnice rzędu pojedynczych milisekund mogą wynikać z obciążenia maszyny.

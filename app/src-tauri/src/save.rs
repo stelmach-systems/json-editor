@@ -1,5 +1,6 @@
 use super::*;
 use sha2::{Digest, Sha256};
+use std::io::{self, Read, Write};
 use std::path::Path;
 
 pub(super) fn digest(bytes: &[u8]) -> String {
@@ -13,6 +14,25 @@ pub(super) fn hex_digest(bytes: &[u8]) -> String {
         write!(hex, "{byte:02x}").unwrap();
     }
     hex
+}
+
+// Shared by conflict detection, version history and draft verification. No
+// additional full-size buffer, even if a different process replaced the file.
+pub(super) fn digest_stream(mut input: impl Read, mut output: impl Write) -> io::Result<String> {
+    let mut buffer = vec![0; 128 * 1024];
+    let mut hash = Sha256::new();
+    loop {
+        match input.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(n) => {
+                hash.update(&buffer[..n]);
+                output.write_all(&buffer[..n])?;
+            }
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(hex_digest(&hash.finalize()))
 }
 
 #[derive(Serialize, Debug)]
@@ -33,22 +53,23 @@ fn commit(
     // Stage and sync the temporary file first. Check disk contents as late as
     // possible, before the atomic rename. A retry approves only the observed bytes.
     checked_write(file, bytes, |target| {
-        let old = match std::fs::read(target) {
-            Ok(data) => Some(data),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        let actual = match std::fs::File::open(target) {
+            Ok(mut original) => {
+                let info = original.metadata()?;
+                if !info.is_file() {
+                    return Err(io::Error::other("not a regular file"));
+                }
+                let hash = digest_stream(&mut original, io::sink())?;
+                previous = Some((original, info.modified().map_or(0, millis), hash.clone()));
+                hash
+            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => "missing".into(),
             Err(e) => return Err(e),
         };
-        if let Some(expected) = expected {
-            let actual = old.as_deref().map_or_else(|| "missing".to_owned(), digest);
-            if actual != expected && old.as_deref() != Some(bytes) {
-                conflict = Some(actual);
-                return Ok(false);
-            }
+        if expected.is_some_and(|baseline| baseline != actual) && actual != digest(bytes) {
+            conflict = Some(actual);
+            return Ok(false);
         }
-        let modified = std::fs::metadata(target)
-            .and_then(|m| m.modified())
-            .map_or(0, millis);
-        previous = old.map(|v| (v, modified));
         Ok(true)
     })
     .map_err(|e| e.to_string())?;
@@ -56,15 +77,23 @@ fn commit(
         return Ok(Outcome::Conflict { observed });
     }
     let history = root.is_some_and(|root| {
-        let previous = previous.as_ref().map(|(old, at)| (old.as_slice(), *at));
-        history::record_save(
-            root,
-            file,
-            previous,
-            bytes,
-            millis(std::time::SystemTime::now()),
-        )
-        .is_ok()
+        let now = millis(std::time::SystemTime::now());
+        // Atomic replacement leaves the old inode readable through its open
+        // descriptor. Recheck the digest before publishing a historical copy.
+        if let Some((original, modified, hash)) = previous {
+            if history::record_original(
+                root,
+                file,
+                original,
+                &hash,
+                modified.min(now.saturating_sub(1)),
+            )
+            .is_err()
+            {
+                return false;
+            }
+        }
+        history::record(root, file, bytes, now).is_ok()
     });
     Ok(Outcome::Saved {
         history,
@@ -193,6 +222,33 @@ mod tests {
         assert!(link.is_symlink());
         assert_eq!(std::fs::read(&target).unwrap(), b"new");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn streaming_history_captures_original_and_deduplicates_across_blocks() {
+        let root = std::env::temp_dir().join(format!("json-stream-save-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let path = root.join("test.json");
+        let original = vec![b'a'; 1024 * 1024 + 1];
+        let mut changed = original.clone();
+        *changed.last_mut().unwrap() = b'b';
+        std::fs::write(&path, &original).unwrap();
+        let save = |baseline: &[u8]| {
+            commit(&path, &changed, Some(&digest(baseline)), Some(&root)).unwrap()
+        };
+        assert!(matches!(
+            save(&original),
+            Outcome::Saved { history: true, .. }
+        ));
+        assert!(matches!(
+            save(&changed),
+            Outcome::Saved { history: true, .. }
+        ));
+        let list = history::list(&root, &path);
+        assert_eq!(list.len(), 2);
+        assert_eq!(history::read(&root, &path, list[1].at).unwrap(), original);
+        assert_eq!(history::read(&root, &path, list[0].at).unwrap(), changed);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

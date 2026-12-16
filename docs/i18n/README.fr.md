@@ -6,9 +6,9 @@
 
 JSON Editor est un éditeur local pour macOS conçu pour les réponses d’API, les configurations et les exports de données. Modifiez une valeur dans l’arbre et retrouvez-la dans le texte. L’index en Rust conserve les positions dans le document d’origine, ce qui préserve les chiffres voisins, l’ordre et les clés en double.
 
-**Version préliminaire · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Version préliminaire · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Télécharger pour Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Télécharger pour Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Ouvrez le DMG et glissez JSON Editor dans Applications. Recherchez les mises à jour dans About. Cette version sans notarisation Apple peut être bloquée par macOS.
 
@@ -79,6 +79,8 @@ L’éditeur enregistre les brouillons pendant la saisie. Si un brouillon est en
 Jusqu’à 20 Mio, le texte et l’arbre s’ouvrent ensemble. Au-delà, ou au-dessus de 10 Mio avec une ligne de plus de 1 Mio, l’arbre modifiable est privilégié. Au-delà de 1 000 000 000 octets, seules des pages de 64 Kio en lecture seule sont disponibles. La mesure couvre uniquement l’analyse et l’indexation.
 
 [jsonbench](../../scripts/bench-macos.sh) · Apple M5 · macOS 27.0.1 · 99 MiB · 5 333 331 nodes · 159.39 ms (Rust parser + index, n = 1)
+
+Pour les arbres de plusieurs millions de lignes, choisissez la profondeur à côté du filtre. L’éditeur mémorise une position toutes les 512 lignes et reconstitue les lignes visibles pendant le défilement.
 
 <a id="local"></a>
 

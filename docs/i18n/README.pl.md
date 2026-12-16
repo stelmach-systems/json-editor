@@ -8,9 +8,9 @@ Znajdź pole w drzewie, zmień wartość i od razu zobacz tę samą poprawkę w 
 
 Rdzeń w Rust zapamiętuje pozycje wartości w oryginalnym tekście. Gdy zmieniasz jedno `false` na `true`, sąsiednie pola zachowują wszystkie cyfry identyfikatora i końcowe zero w `2.370`. W drzewie zobaczysz nawet dwa klucze o tej samej nazwie.
 
-**Wersja rozwojowa · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Wersja rozwojowa · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Pobierz na Maca z Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Pobierz na Maca z Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Otwórz DMG i przeciągnij JSON Editor do Aplikacji. Kolejne aktualizacje sprawdzisz w oknie „O aplikacji”.
 
@@ -107,6 +107,8 @@ Edytor zapisuje brudnopisy podczas pisania. Jeśli brudnopis jest uszkodzony, pr
 | Powyżej 1 000 000 000 bajtów | Podgląd UTF‑8 tylko do odczytu w stronach po 64 KiB, bez pełnego drzewa |
 
 W pojedynczej próbie na Apple M5 z macOS 27.0.1 parser w wersji release przetworzył **5 333 331 węzłów w 159,39 ms** dla pliku 99 MiB z wcięciami. Czas obejmuje parsowanie i indeksowanie węzłów. Odczyt z dysku, wyświetlenie i gotowość do pracy mierzy się osobno. Zobacz [wyniki](../../SPEC.md) i [skrypt pomiarowy](../../scripts/bench-macos.sh).
+
+Przy milionach wierszy wybierz poziom rozwinięcia obok filtra. Edytor zapamiętuje co 512. pozycję i odtwarza widoczne wiersze podczas przewijania.
 
 <a id="local"></a>
 

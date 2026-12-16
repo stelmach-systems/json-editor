@@ -291,6 +291,15 @@ może zawierać zamknięte karty. Kopie odzyskiwania pozostają na dysku i aplik
 ich nie szyfruje. Jeśli odczyt sesji jest niemożliwy, edytor wstrzymuje zapisy
 brudnopisów. Zapisz dokumenty ręcznie przed ponownym uruchomieniem.
 
+### Praca z dużym drzewem w 0.1.3
+
+Przy wielu milionach elementów wybierz poziom rozwinięcia obok filtra.
+Edytor zapamiętuje co 512. pozycję i odtwarza widoczne wiersze podczas przewijania.
+Po ręcznym rozwinięciu gałęzi lub włączeniu filtra przechowuje listę widocznych pozycji.
+Przy dużych plikach operacja edycji nadal wymaga pamięci na nowy indeks dokumentu.
+Jeśli edytor zgłosi zmianę rozmiaru podczas odczytu, zaczekaj na zakończenie eksportu
+i otwórz plik ponownie.
+
 ## Powtarzalny test macOS
 
 Uruchom `./scripts/bench-macos.sh` w repozytorium. Skrypt tworzy osobny katalog

@@ -6,9 +6,9 @@
 
 JSON Editor는 API 응답, 설정 파일, 내보낸 데이터를 Mac에서 로컬로 다루는 편집기입니다. 트리에서 값을 바꾸면 원문에서 바로 확인할 수 있습니다. Rust 인덱스가 원문의 위치를 기록하므로 주변 숫자의 표기, 키 순서, 중복 키가 그대로 유지됩니다.
 
-**개발 미리보기 · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**개발 미리보기 · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Apple Silicon용 다운로드 · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Apple Silicon용 다운로드 · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 DMG를 열고 JSON Editor를 응용 프로그램 폴더로 드래그하세요. About에서 업데이트를 확인하세요. Apple 공증을 받지 않아 macOS에서 실행이 차단될 수 있습니다.
 
@@ -79,6 +79,8 @@ scripts/bundle-macos.sh
 20 MiB까지는 텍스트와 트리가 함께 열립니다. 20 MiB를 넘거나 10 MiB를 넘으면서 한 줄이 1 MiB보다 길면 트리 편집이 우선입니다. 1,000,000,000바이트를 넘으면 64 KiB 단위로만 읽을 수 있습니다. 아래 측정값은 파싱과 인덱싱만 포함합니다.
 
 [jsonbench](../../scripts/bench-macos.sh) · Apple M5 · macOS 27.0.1 · 99 MiB · 5 333 331 nodes · 159.39 ms (Rust parser + index, n = 1)
+
+수백만 행이 있는 트리에서는 필터 옆에서 펼칠 깊이를 선택하세요. 편집기는 512행마다 위치를 기록하고 스크롤할 때 화면에 표시할 행을 재구성합니다.
 
 <a id="local"></a>
 

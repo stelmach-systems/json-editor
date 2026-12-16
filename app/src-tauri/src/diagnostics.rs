@@ -17,11 +17,37 @@ pub(super) fn duplicates(doc: &Document) -> Warnings {
             continue;
         }
         seen.clear();
+        // Small records dominate large arrays. Compare borrowed decoded names
+        // directly, spilling to the hash table once for wider or escaped keys.
+        let mut local = [""; 12];
+        let mut used = 0;
         for child in doc.children(id as NodeId) {
             let Some(token) = doc.key(child) else {
                 continue;
             };
-            if !seen.insert(jsoncore::string_value(token)) {
+            let name = jsoncore::string_value(token);
+            let duplicate = match name {
+                std::borrow::Cow::Borrowed(value) if seen.is_empty() && used < local.len() => {
+                    let found = local[..used].contains(&value);
+                    if !found {
+                        local[used] = value;
+                        used += 1;
+                    }
+                    found
+                }
+                other => {
+                    if seen.is_empty() {
+                        seen.extend(
+                            local[..used]
+                                .iter()
+                                .copied()
+                                .map(std::borrow::Cow::Borrowed),
+                        );
+                    }
+                    !seen.insert(other)
+                }
+            };
+            if duplicate {
                 result.count += 1;
                 if result.nodes.len() < MAX_DIAGNOSTICS_SENT {
                     result.nodes.push(child);
@@ -67,7 +93,10 @@ pub(super) fn collect(open: &Open) -> Vec<DiagnosticInfo> {
     locations.sort_unstable();
     let (mut last, mut start, mut units) = (0, 0, 0);
     for (line, col, index) in locations {
-        if !open.editable { out[index].column = col as usize; continue; }
+        if !open.editable {
+            out[index].column = col as usize;
+            continue;
+        }
         if last != line {
             (last, start, units) = (line, 0, 0);
         }
@@ -102,6 +131,18 @@ mod tests {
         );
         assert_eq!(open.doc.text(issues[1].node.unwrap()), b"6");
     }
+    #[test]
+    fn spill_preserves_duplicates_before_and_after_escaped_keys() {
+        let open = Open::new(br#"[{"a":0,"a":1,"\u0061":2,"a":3},{"a":0,"b":1,"c":2,"d":3,"e":4,"f":5,"g":6,"h":7,"i":8,"j":9,"k":10,"l":11,"m":12,"a":13,"m":14}]"#.to_vec(),false);
+        let values: Vec<_> = open
+            .warnings
+            .nodes
+            .iter()
+            .map(|&id| std::str::from_utf8(open.doc.text(id)).unwrap())
+            .collect();
+        assert_eq!(values, ["1", "2", "3", "13", "14"]);
+    }
+
     #[test]
     fn counts_all_but_limits_the_payload() {
         let open = Open::new(

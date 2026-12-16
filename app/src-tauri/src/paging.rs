@@ -10,22 +10,38 @@ pub fn load(path: &Path, app: &tauri::AppHandle) -> Result<Vec<u8>, String> {
     if size > LIMIT {
         return Err("paged".into());
     }
-    let mut bytes = Vec::with_capacity(size as usize);
-    loop {
-        let n = (&mut f)
-            .take(4 * 1024 * 1024)
-            .read_to_end(&mut bytes)
-            .map_err(|e| e.to_string())?;
-        if bytes.len() as u64 > LIMIT {
-            return Err("paged".into());
+    load_exact(&mut f, size as usize, |percent| {
+        let _ = app.emit("file-progress", (path, percent));
+    })
+}
+
+// Do not grow a full-size allocation to probe for EOF. A changing file
+// must not be presented as a successfully loaded, possibly truncated draft.
+fn load_exact(
+    reader: &mut impl Read,
+    len: usize,
+    mut progress: impl FnMut(usize),
+) -> Result<Vec<u8>, String> {
+    let mut bytes = Vec::new();
+    bytes.try_reserve_exact(len).map_err(|_| "paged")?;
+    let mut last = 0;
+    while bytes.len() < len {
+        let end = (bytes.len() + 4 * 1024 * 1024).min(len);
+        let mut chunk = reader.take((end - bytes.len()) as u64);
+        chunk.read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+        if bytes.len() != end {
+            return Err("fileChanged".into());
         }
-        if n == 0 {
-            break;
+        if len > MAX_EDITABLE_BYTES {
+            let percent = (end * 100 / len).max(1);
+            if percent != last {
+                progress(percent);
+                last = percent;
+            }
         }
-        if size > MAX_EDITABLE_BYTES as u64 {
-            let percent = (bytes.len() as u64 * 100 / size).clamp(1, 100);
-            let _ = app.emit("file-progress", (path, percent));
-        }
+    }
+    if reader.read(&mut [0]).map_err(|e| e.to_string())? != 0 {
+        return Err("fileChanged".into());
     }
     Ok(bytes)
 }
@@ -64,6 +80,23 @@ pub async fn file_page(path: String, index: u64) -> Result<(u64, u64, String), S
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn exact_load_rejects_growth_and_truncation_and_reports_progress() {
+        for size in [2, 4] {
+            assert_eq!(
+                load_exact(&mut &b"123"[..], size, |_| {}).unwrap_err(),
+                "fileChanged"
+            );
+        }
+        let bytes = vec![b'a'; MAX_EDITABLE_BYTES + 11];
+        let mut progress = vec![];
+        let loaded = load_exact(&mut bytes.as_slice(), bytes.len(), |p| progress.push(p)).unwrap();
+        assert_eq!(loaded, bytes);
+        assert!(progress.windows(2).all(|p| p[0] < p[1]));
+        assert_eq!(progress.last(), Some(&100));
+        assert_eq!(load_exact(&mut &b""[..], 0, |_| {}).unwrap(), b"");
+    }
+
     #[test]
     fn reads_last_page_of_sparse_file_over_one_gb() {
         use std::io::Write;

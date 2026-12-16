@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 · Large documents
+
+- Expand trees by depth using checkpoints every 512 rows. Manual expansion and filters use compact row positions.
+- Speed up duplicate key checks, tree filters and cursor navigation in long Unicode lines. Skip obsolete scroll requests and reject pages for an outdated document revision.
+- Read previous versions and compare file contents in chunks. Detect files that grow or shrink during loading.
+- See the [native measurements](SPEC.md#duże-dokumenty-w-013) and [benchmark script](scripts/bench-tree.sh). The existing document size thresholds are unchanged.
+
 ## 0.1.2 · Session recovery and safer saves
 
 - Save drafts during continuous typing and serialize writes so a slow checkpoint cannot overwrite a newer one.

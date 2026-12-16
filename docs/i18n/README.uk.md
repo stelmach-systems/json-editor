@@ -6,9 +6,9 @@
 
 JSON Editor — локальний редактор для macOS, який допомагає працювати з відповідями API, конфігураціями й експортованими даними. Змініть значення в дереві й перевірте результат у тексті. Індекс на Rust зберігає позиції в оригіналі, тому сусідні числа, порядок і повторювані ключі залишаються без змін.
 
-**Попередня версія · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Попередня версія · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Завантажити для Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Завантажити для Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Відкрийте DMG і перетягніть JSON Editor у Програми. Перевіряйте оновлення в About. Збірка не пройшла нотаризацію Apple, тому macOS може заблокувати запуск.
 
@@ -79,6 +79,8 @@ scripts/bundle-macos.sh
 До 20 МіБ текст і дерево відкриваються разом. Для більших файлів або файлів понад 10 МіБ з рядком понад 1 МіБ спочатку відкривається дерево з редагуванням. Понад 1 000 000 000 байтів доступні лише сторінки для читання по 64 КіБ. Вимір охоплює лише розбір та індексацію.
 
 [jsonbench](../../scripts/bench-macos.sh) · Apple M5 · macOS 27.0.1 · 99 MiB · 5 333 331 nodes · 159.39 ms (Rust parser + index, n = 1)
+
+Якщо дерево містить мільйони рядків, виберіть глибину поруч із фільтром. Редактор запам’ятовує позицію через кожні 512 рядків і відтворює видимі рядки під час прокручування.
 
 <a id="local"></a>
 

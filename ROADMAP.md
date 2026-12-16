@@ -16,6 +16,6 @@ JSON Editor is a development preview for Apple Silicon Macs running macOS 15 or 
 
 ## Distribution
 
-GitHub previews include the Quick Look extension and use a project-signed update manifest. Test the next upgrade from 0.1.1 on another Mac, including restricted write access, a failed restart and recovery. Developer ID signing and Apple notarization remain pending.
+GitHub previews include the Quick Look extension and use a project-signed update manifest. Test upgrades from 0.1.2 on another Mac, including restricted write access, a failed restart and recovery. Developer ID signing and Apple notarization remain pending.
 
 See the [current feature matrix and test notes in Polish](SPEC.md) and [contribution guide](CONTRIBUTING.md).

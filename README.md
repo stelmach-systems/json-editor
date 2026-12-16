@@ -8,9 +8,9 @@ Find a value in a tree, edit it in place and see exactly what changed in the sou
 
 The Rust index points into the original text. Change a single boolean and the surrounding document keeps its spelling, from a 16-digit ID to the trailing zero in `2.370`. You can even inspect two keys with the same name.
 
-**Development preview · 0.1.2**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
+**Development preview · 0.1.3**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
 
-**[Download for Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.2/JSON-Editor-0.1.2-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Download for Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.3/JSON-Editor-0.1.3-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Open the DMG and drag JSON Editor to Applications. Use About to check for future updates.
 
@@ -107,6 +107,8 @@ The editor saves drafts while you type. If a draft is damaged, it tries to recov
 | Over 1,000,000,000 bytes | Read-only UTF‑8 pages of 64 KiB, without building the full tree |
 
 In a single release-mode run on an Apple M5 with macOS 27.0.1, the Rust parser indexed **5,333,331 nodes in 159.39 ms** for a 99 MiB formatted file. This measures parsing and node indexing only. Disk I/O, rendering and time to interaction are separate. See [measurements](SPEC.md) and [the benchmark script](scripts/bench-macos.sh).
+
+For trees with millions of rows, use the depth selector beside the filter. The editor records one position every 512 rows and reconstructs the visible rows as you scroll.
 
 <a id="local"></a>
 

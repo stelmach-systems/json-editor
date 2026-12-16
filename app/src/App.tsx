@@ -294,6 +294,7 @@ export default function App() {
         addTab(await openDocument(path), false);
         remember(path);
       } catch (e) {
+        if (e === "fileChanged") { notify(t.fileChangedDuringLoad, "danger"); return; }
         if (e === "paged") { setPaged(path); remember(path); return; }
         notify(`${t.openFailed}: ${String(e)}`, "danger");
       } finally {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type Pointer
 import { treeStats, type ViewState, type TreeStats, treePage, nodeKey, nodeText, nodeRow, siblingRange, type DropPosition, type HistoryAction, type TreePage, type Row, type TreeOp } from "../api";
 import { ChartColumn, GripVertical, ListFilter, X, ChevronDown, ChevronRight, Plus, Undo2, Redo2, Trash2 } from "lucide-react";
 import type { Strings } from "../i18n";
+import { viewportQueue } from "../viewportQueue";
 import { useVirtual } from "./useVirtual";
 
 const ROW = 24;
@@ -186,19 +187,18 @@ export function TreeView({ session, doc, reveal, rev, editable, selected, editRe
     setPending(reveal.id);
   }, [reveal]);
 
+  const request = useRef(viewportQueue<TreePage>()).current;
   useEffect(() => {
-    let stale = false;
-    treePage(doc, view, v.first, v.visible, pending).then((next) => {
-      if (stale) return;
+    if (!v.viewport) return;
+    return request(() => treePage(doc, rev, view, v.first, v.visible, pending), (next) => {
       setPage(next);
       if (pending !== null) {
         setView({ expanded: next.expanded, filter: "" });
         setPending(null);
         setDestination(next.target);
       }
-    }, (e) => { if (!stale) onError(String(e)); });
-    return () => { stale = true; };
-  }, [doc, rev, view, pending, v.first, v.visible, onError]);
+    }, (e) => { if (e !== "treeBusy") onError(String(e)); });
+  }, [request, doc, rev, view, pending, v.first, v.visible, v.viewport, onError]);
 
   useEffect(() => {
     if (destination === null || !v.viewport) return;

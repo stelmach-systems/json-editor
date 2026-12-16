@@ -9,7 +9,7 @@ Source preview for Apple Silicon and macOS 15+. This describes the current code,
 - Compare documents, local snapshots and Git HEAD side by side. Apply individual changes or restore a saved version.
 - Switch to tree editing for large JSON and paged reading for files over 1 GB.
 - Open files through Finder and the Dock. Build the optional Quick Look extension for expandable previews.
-- Manually compare the installed version with the source version on GitHub, without downloading a package.
+- Compare the installed version and build number with GitHub on demand. See whether the local build is newer, older or the same. The check never downloads an installer.
 - Use English or Polish with light, dark and system themes.
 
 See [known limits](README.md#faq) and the [roadmap](ROADMAP.md).

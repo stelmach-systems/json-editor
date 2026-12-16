@@ -78,7 +78,7 @@ Bis 20 MiB öffnen sich Text und Baum. Darüber oder ab mehr als 10 MiB mit eine
 
 ## Datenschutz
 
-Kein Konto, keine Telemetrie. Entwürfe und Verlauf können vollständige Inhalte enthalten. Netzwerkzugriffe erfolgen auf Wunsch, etwa für URL-Import oder Schemas. Die manuelle Updateprüfung vergleicht die Versionsnummer mit dem Branch `main` auf GitHub. Sie lädt kein Installationspaket herunter.
+Kein Konto, keine Telemetrie. Entwürfe und Verlauf können vollständige Inhalte enthalten. Netzwerkzugriffe erfolgen auf Wunsch, etwa für URL-Import oder Schemas. Die manuelle Updateprüfung vergleicht die Versions- und Buildnummer mit den Angaben im Branch `main` auf GitHub. Sie lädt kein Installationspaket herunter.
 
 <a id="keys"></a>
 

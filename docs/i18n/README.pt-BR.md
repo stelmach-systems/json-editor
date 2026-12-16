@@ -78,7 +78,7 @@ Até 20 MiB, o texto e a árvore abrem juntos. Acima disso, ou acima de 10 MiB c
 
 ## Privacidade
 
-Sem conta nem telemetria. Rascunhos e histórico podem conter cópias completas. A importação por URL e o download de esquemas usam a rede a pedido do usuário. A verificação manual compara a versão com a da branch `main` no GitHub sem baixar um instalador.
+Sem conta nem telemetria. Rascunhos e histórico podem conter cópias completas. A importação por URL e o download de esquemas usam a rede a pedido do usuário. A verificação manual compara a versão e o número da compilação com os da branch `main` no GitHub sem baixar um instalador.
 
 <a id="keys"></a>
 

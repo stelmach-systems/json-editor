@@ -58,7 +58,7 @@ pub struct About {
     license: &'static str,
 }
 
-fn build_number() -> Option<String> {
+fn packaged_build() -> Option<String> {
     // Packaged executables live under Contents/MacOS. The runtime Tauri
     // config can omit packaging-only fields, including bundleVersion.
     let exe = std::env::current_exe().ok()?;
@@ -73,13 +73,36 @@ fn build_number() -> Option<String> {
     )
 }
 
+fn parse_build(value: &str) -> Option<u32> {
+    value
+        .parse::<u32>()
+        .ok()
+        .filter(|n| *n > 0 && n.to_string() == value)
+}
+
+fn config_build(config: &serde_json::Value) -> Option<u32> {
+    parse_build(config.pointer("/bundle/macOS/bundleVersion")?.as_str()?)
+}
+
+// In development there is no Info.plist and Tauri may omit packaging metadata.
+fn configured_build() -> Option<u32> {
+    config_build(&serde_json::from_slice(include_bytes!("../tauri.conf.json")).ok()?)
+}
+
+fn installed_build() -> Option<u32> {
+    match packaged_build() {
+        Some(build) => parse_build(&build),
+        None => configured_build(),
+    }
+}
+
 #[tauri::command]
 pub fn app_details(app: tauri::AppHandle) -> About {
     let version = app.package_info().version.to_string();
     About {
-        build: build_number()
-            .or_else(|| app.config().bundle.macos.bundle_version.clone())
-            .unwrap_or_else(|| version.clone()),
+        build: installed_build()
+            .map(|n| n.to_string())
+            .unwrap_or_else(|| "—".into()),
         version,
         project: PROJECT,
         source_build: source_build(),
@@ -443,33 +466,55 @@ fn root(app: &tauri::AppHandle) -> Outcome<PathBuf> {
 }
 
 #[derive(Serialize, Debug)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-pub enum UpdateCheck {
-    Source { version: String, newer: bool },
-    Binary { release: Option<Release> },
+#[serde(rename_all = "camelCase")]
+pub enum SourceComparison {
+    Newer,
+    Current,
+    Ahead,
 }
 
-fn source_version(data: &[u8], current: &Version) -> Outcome<UpdateCheck> {
-    #[derive(Deserialize)]
-    struct SourceConfig {
-        identifier: String,
+#[derive(Serialize, Debug)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum UpdateCheck {
+    Source {
         version: String,
-    }
-    let config: SourceConfig = serde_json::from_slice(data).map_err(|_| "invalidSource")?;
-    let version = Version::parse(&config.version).map_err(|_| "invalidSource")?;
-    if config.identifier != "com.stelmachsystems.jsoneditor"
+        build: String,
+        comparison: SourceComparison,
+    },
+    Binary {
+        release: Option<Release>,
+    },
+}
+
+fn source_version(data: &[u8], current: &Version, installed: u32) -> Outcome<UpdateCheck> {
+    let config: serde_json::Value = serde_json::from_slice(data).map_err(|_| "invalidSource")?;
+    let version = Version::parse(config["version"].as_str().ok_or("invalidSource")?)
+        .map_err(|_| "invalidSource")?;
+    let build = config_build(&config).ok_or("invalidSource")?;
+    if config["identifier"] != "com.stelmachsystems.jsoneditor"
         || !version.pre.is_empty()
         || !version.build.is_empty()
     {
         return Err("invalidSource");
     }
+    let comparison = match (&version, build).cmp(&(current, installed)) {
+        std::cmp::Ordering::Greater => SourceComparison::Newer,
+        std::cmp::Ordering::Equal => SourceComparison::Current,
+        std::cmp::Ordering::Less => SourceComparison::Ahead,
+    };
     Ok(UpdateCheck::Source {
-        version: config.version,
-        newer: &version > current,
+        version: version.to_string(),
+        build: build.to_string(),
+        comparison,
     })
 }
 
-fn check_source(root: &Path, current: &Version, stop: &AtomicBool) -> Outcome<UpdateCheck> {
+fn check_source(
+    root: &Path,
+    current: &Version,
+    installed: u32,
+    stop: &AtomicBool,
+) -> Outcome<UpdateCheck> {
     let dir = Workspace::new(root)?;
     let config = dir.0.join("source.json");
     fetch_https(SOURCE_CONFIG, &config, 64 * 1024, stop, "18").map_err(|error| match error {
@@ -477,7 +522,11 @@ fn check_source(root: &Path, current: &Version, stop: &AtomicBool) -> Outcome<Up
         other => other,
     })?;
     cancelled(stop)?;
-    source_version(&fs::read(config).map_err(|_| "storage")?, current)
+    source_version(
+        &fs::read(config).map_err(|_| "storage")?,
+        current,
+        installed,
+    )
 }
 
 #[tauri::command]
@@ -487,7 +536,8 @@ pub async fn check_update(app: tauri::AppHandle) -> Outcome<UpdateCheck> {
         let current = &app.package_info().version;
         let dir = root(&app)?;
         if source_build() {
-            return state.run(|stop| check_source(&dir, current, stop));
+            let build = installed_build().ok_or("invalidBuild")?;
+            return state.run(|stop| check_source(&dir, current, build, stop));
         }
         let release = state.check(&dir, current, &macos()?, PUBLIC_KEY, fetch)?;
         Ok(UpdateCheck::Binary { release })
@@ -631,36 +681,83 @@ mod tests {
         assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 2);
     }
 
+    fn config(version: &str, build: &str) -> serde_json::Value {
+        serde_json::json!({
+            "identifier": "com.stelmachsystems.jsoneditor",
+            "version": version,
+            "bundle": { "macOS": { "bundleVersion": build } }
+        })
+    }
+
     #[test]
-    fn source_check_compares_versions_without_offering_an_installer() {
-        let bytes = br#"{"identifier":"com.stelmachsystems.jsoneditor","version":"0.10.0"}"#;
-        for (minor, expected) in [(9, true), (10, false), (11, false)] {
-            let check = source_version(bytes, &Version::new(0, minor, 0)).unwrap();
+    fn source_version_takes_priority_over_build_and_never_offers_a_package() {
+        let bytes = serde_json::to_vec(&config("0.10.0", "10")).unwrap();
+        for (minor, build, expected) in [
+            (9, 99, "newer"),
+            (10, 9, "newer"),
+            (10, 10, "current"),
+            (10, 11, "ahead"),
+            (11, 1, "ahead"),
+        ] {
+            let check = source_version(&bytes, &Version::new(0, minor, 0), build).unwrap();
             assert_eq!(
                 serde_json::to_value(check).unwrap(),
-                serde_json::json!({"kind":"source", "version":"0.10.0", "newer":expected})
+                serde_json::json!({"kind":"source", "version":"0.10.0", "build":"10", "comparison":expected})
             );
         }
+    }
+
+    #[test]
+    fn source_check_rejects_malformed_metadata() {
         let current = Version::new(0, 1, 0);
-        assert!(source_version(include_bytes!("../tauri.conf.json"), &current).is_ok());
+        let mut wrong_product = config("0.1.0", "2");
+        wrong_product["identifier"] = "other".into();
+        let mut missing_build = config("0.1.0", "2");
+        missing_build["bundle"] = serde_json::Value::Null;
         for data in [
-            r#"{"identifier":"other","version":"2.0.0"}"#,
-            r#"{"identifier":"com.stelmachsystems.jsoneditor","version":"x"}"#,
-            r#"{"identifier":"com.stelmachsystems.jsoneditor","version":"1.0.0-rc.1"}"#,
-            "<html>Not found</html>",
+            wrong_product,
+            missing_build,
+            config("x", "2"),
+            config("1.0.0-rc.1", "2"),
+            config("1.0.0+build", "2"),
+            config("1.0.0", "-1"),
+            config("1.0.0", "2.5"),
+            config("1.0.0", "4294967296"),
+            config("1.0.0", "0"),
         ] {
             assert_eq!(
-                source_version(data.as_bytes(), &current).unwrap_err(),
+                source_version(&serde_json::to_vec(&data).unwrap(), &current, 2).unwrap_err(),
                 "invalidSource"
             );
         }
+        assert_eq!(
+            source_version(b"<html>Not found</html>", &current, 2).unwrap_err(),
+            "invalidSource"
+        );
+    }
+
+    #[test]
+    fn source_check_matches_this_checkout() {
+        let check = source_version(
+            include_bytes!("../tauri.conf.json"),
+            &Version::parse(env!("CARGO_PKG_VERSION")).unwrap(),
+            configured_build().unwrap(),
+        )
+        .unwrap();
+        assert!(matches!(
+            check,
+            UpdateCheck::Source {
+                comparison: SourceComparison::Current,
+                ..
+            }
+        ));
     }
 
     #[test]
     fn source_check_honours_cancellation_and_removes_temporary_files() {
         let temp = Workspace::new(&std::env::temp_dir()).unwrap();
         let err =
-            check_source(&temp.0, &Version::new(0, 1, 0), &AtomicBool::new(true)).unwrap_err();
+            check_source(&temp.0, &Version::new(0, 1, 0), 2, &AtomicBool::new(true)).unwrap_err();
         assert_eq!(err, "cancelled");
         assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 0);
     }

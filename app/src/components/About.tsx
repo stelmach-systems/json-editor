@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Download, ExternalLink, FolderOpen, LoaderCircle, RefreshCw, X } from "lucide-react";
-import { appDetails, cancelUpdate, checkUpdate, downloadUpdate, openProject, revealUpdate, type AppDetails, type Release } from "../api";
+import { appDetails, cancelUpdate, checkUpdate, downloadUpdate, openProject, revealUpdate, type AppDetails, type Release, type SourceCheck } from "../api";
 import { formatBytes, type Lang, type Strings } from "../i18n";
 import icon from "../../src-tauri/icons/128x128.png";
 import { Button } from "./ui";
 
-type Phase = "sourceCurrent" | "sourceNewer" | "idle" | "checking" | "current" | "available" | "downloading" | "verified";
+type Phase = SourceCheck | "idle" | "checking" | "current" | "available" | "downloading" | "verified";
 
 export function About({ t, lang, checkNow, close }: {
   t: Strings; lang: Lang; checkNow: boolean; close: () => void;
@@ -15,7 +15,8 @@ export function About({ t, lang, checkNow, close }: {
   const [details, setDetails] = useState<AppDetails | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [release, setRelease] = useState<Release | null>(null);
-  const [sourceVersion, setSourceVersion] = useState("");
+  const source = typeof phase === "object" ? phase : null;
+  const canUpgrade = source?.comparison === "newer";
   const [checked, setChecked] = useState<Date | null>(null);
   const [error, setError] = useState("");
   const busy = phase === "checking" || phase === "downloading";
@@ -23,14 +24,12 @@ export function About({ t, lang, checkNow, close }: {
   const check = async () => {
     setError("");
     setPhase("checking");
-    setSourceVersion("");
     setRelease(null);
     try {
       const result = await checkUpdate();
       setChecked(new Date());
       if (result.kind === "source") {
-        setSourceVersion(result.version);
-        setPhase(result.newer ? "sourceNewer" : "sourceCurrent");
+        setPhase(result);
       } else {
         setRelease(result.release);
         setPhase(result.release ? "available" : "current");
@@ -106,24 +105,25 @@ export function About({ t, lang, checkNow, close }: {
         <div role="status" className="space-y-1">
           <h3 className="flex items-center gap-2 font-medium">
             {busy && <LoaderCircle size={15} className="motion-safe:animate-spin" />}
-            {(phase === "current" || phase === "sourceCurrent" || phase === "verified") && <CheckCircle2 size={15} className="text-ok" />}
-            {t.updateStatus[phase]} {release && ["available", "downloading", "verified"].includes(phase) && release.version}
+            {(phase === "current" || source?.comparison === "current" || phase === "verified") && <CheckCircle2 size={15} className="text-ok" />}
+            {typeof phase === "object" ? t.sourceStatus[phase.comparison] : t.updateStatus[phase]} {release?.version}
           </h3>
           {phase === "idle" && !error && <p className="text-xs leading-5 text-muted">{details?.sourceBuild ? t.sourceCheck : t.manualCheck}</p>}
-          {sourceVersion && <p className="text-xs leading-5 text-muted">GitHub · main · {sourceVersion}{phase === "sourceNewer" && <> — {t.sourceInstall}</>}</p>}
-          {checked && (phase === "current" || sourceVersion) && <p className="text-xs text-muted">{t.checkedAt} {checked.toLocaleString(lang)}</p>}
+          {source && <p className="selectable text-xs leading-5 text-muted">GitHub · main · {source.version} · {t.buildNumber} {source.build}</p>}
+          {canUpgrade && <p className="text-xs leading-5">{t.sourceInstall}</p>}
+          {checked && (phase === "current" || source) && <p className="text-xs text-muted">{t.checkedAt} {checked.toLocaleString(lang)}</p>}
           {release && <p className="text-xs text-muted">{release.published} · {formatBytes(release.size, lang)} · DMG</p>}
         </div>
         {release?.notes && <p className="selectable max-h-36 overflow-auto rounded-md border border-border bg-bg p-3 text-xs leading-5 whitespace-pre-wrap break-words">{release.notes}</p>}
         {error && <p role="alert" className="text-xs leading-5 text-danger">{t.updateErrors[error] ?? t.updateErrors.unavailable}</p>}
         <div className="flex justify-end gap-2">
-          {sourceVersion && <Button icon={<ExternalLink size={14} />} variant={phase === "sourceNewer" ? "primary" : "ghost"} onClick={visitProject}>{t.viewSource}</Button>}
+          {source && <Button icon={<ExternalLink size={14} />} variant={canUpgrade ? "primary" : "ghost"} onClick={visitProject}>{t.viewSource}</Button>}
           {busy ? <Button onClick={() => void cancelUpdate()}>{t.cancel}</Button> : phase === "verified" ?
             <Button icon={<FolderOpen size={14} />} variant="primary" onClick={() => void reveal()}>{t.showFinder}</Button>
             : phase === "available" ? <>
               <Button onClick={close}>{t.later}</Button>
               <Button icon={<Download size={14} />} variant="primary" onClick={() => void download()}>{error ? t.tryAgain : t.download}</Button>
-            </> : <Button icon={<RefreshCw size={14} />} variant={phase === "sourceNewer" ? "ghost" : "primary"} onClick={() => void check()}>{error ? t.tryAgain : t.checkUpdates}</Button>}
+            </> : <Button icon={<RefreshCw size={14} />} variant={canUpgrade ? "ghost" : "primary"} onClick={() => void check()}>{error ? t.tryAgain : t.checkUpdates}</Button>}
         </div>
       </section>
     </dialog>

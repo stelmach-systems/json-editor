@@ -13,7 +13,7 @@ Zakres wersji rozwojowej 0.1.0 dla macOS. Ograniczenia i próby opisano według 
 | Język i obsługa | Działa | PL i EN, dymki po najechaniu i z klawiatury, menu systemowe, paleta ⌘K, pasek ścieżki z pozycją kursora. Niskopoziomowe błędy narzędzi mogą być po angielsku. |
 | Układ | Działa | Tekst i drzewo, powyżej 20 MiB domyślnie drzewo. ⇧⌘1 i ⇧⌘2 przełączają panele. Pasek stanu pokazuje diagnostykę, tryb, UTF-8, wcięcia, rozmiar, linie i elementy. |
 | Lokalność | Działa | Bez kont, telemetrii i automatycznego pobierania schematów. Ruch sieciowy na żądanie przy imporcie, pobraniu schematu, otwieraniu linku lub aktualizacji. Historia, brudnopisy i lista ostatnich plików są lokalne. |
-| Informacje i aktualizacje | Częściowo | Autor, wersja, numer kompilacji i licencja są dostępne lokalnie. Ręczne porównanie numeru wersji z gałęzią `main` na GitHubie. Brak aktywnego kanału pakietów instalacyjnych. Opcjonalny mechanizm pobierania i weryfikacji testowano lokalnie. [Budowanie aplikacji](RELEASE.md). |
+| Informacje i aktualizacje | Częściowo | Autor, wersja, numer kompilacji i licencja są dostępne lokalnie. Ręczne porównanie wersji i numeru kompilacji z gałęzią `main` na GitHubie. Brak aktywnego kanału pakietów instalacyjnych. Opcjonalny mechanizm pobierania i weryfikacji testowano lokalnie. [Budowanie aplikacji](RELEASE.md). |
 
 ## Etap 1 — edycja i odporność na błędy
 

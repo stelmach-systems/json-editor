@@ -9,7 +9,10 @@ to `bundle.macOS.bundleVersion`, zapisywany jako `CFBundleVersion`. W oknie
 „O aplikacji” nazwa autora i licencja pochodzą z `app/src-tauri/Cargo.toml`.
 
 W kompilacji bez konfiguracji dystrybucyjnej ręczne sprawdzenie porównuje
-wersję z publiczną gałęzią `main`. Sam wynik porównania nie pozwala pobrać
+wersję z publiczną gałęzią `main`. Przy tej samej wersji decyduje numer
+kompilacji. Aby oznaczyć nową kompilację źródeł, zwiększ `bundle.macOS.bundleVersion`
+w `app/src-tauri/tauri.conf.json`. Użyj dodatniej liczby całkowitej zapisanej
+jako tekst, bez zer na początku. Sam wynik porównania nie pozwala pobrać
 instalatora. Wydanie dystrybucyjne zawiera adres repozytorium wydań
 i publiczny klucz weryfikacyjny. Klient nie korzysta z konta GitHub ani
 tokenów. Kompilację z pierwszym kluczem trzeba raz zainstalować ręcznie.
@@ -97,8 +100,8 @@ uwierzytelnianie przez `notarytool history` oraz anonimowy odczyt metadanych
 GitHub. Nie przesyła aplikacji. Używa Xcode, Pythona 3.9+ i systemowego OpenSSL.
 
 Przed kolejnym wydaniem zwiększ wersję X.Y.Z oraz numer kompilacji w
-`app/src-tauri/tauri.conf.json`. Sama zmiana numeru kompilacji nie włącza
-aktualizacji. Przygotuj opis zmian w UTF-8 o rozmiarze od 1 do 32768 bajtów.
+`app/src-tauri/tauri.conf.json`. Kanał podpisanych pakietów DMG wymaga
+wyższego numeru wersji X.Y.Z. Przygotuj opis zmian w UTF-8 o rozmiarze od 1 do 32768 bajtów.
 Poniższe polecenie wysyła do Apple obraz DMG do notaryzacji.
 
 ```sh

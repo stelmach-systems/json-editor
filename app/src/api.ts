@@ -260,8 +260,14 @@ export interface Release {
 
 export const appDetails = () => invoke<AppDetails>("app_details");
 export const openProject = () => invoke<void>("open_project");
+export interface SourceCheck {
+  kind: "source";
+  version: string;
+  build: string;
+  comparison: "newer" | "current" | "ahead";
+}
 type UpdateCheck =
-  | { kind: "source"; version: string; newer: boolean }
+  | SourceCheck
   | { kind: "binary"; release: Release | null };
 export const checkUpdate = () => invoke<UpdateCheck>("check_update");
 export const downloadUpdate = (version: string) => invoke<void>("download_update", { version });

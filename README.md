@@ -106,7 +106,7 @@ In a single release-mode run on an Apple M5 with macOS 27.0.1, the Rust parser i
 
 ## Privacy and local data
 
-No account or telemetry. Opening a local JSON file and editing it works offline. Network actions include URL import, downloading a selected schema, following an external link and manual update checks. **Check for updates** reads the version number in `app/src-tauri/tauri.conf.json` on GitHub’s `main` branch. It compares version numbers only. This preview has no installer feed.
+No account or telemetry. Opening a local JSON file and editing it works offline. Network actions include URL import, downloading a selected schema, following an external link and manual update checks. **Check for updates** reads the version and build numbers from `app/src-tauri/tauri.conf.json` on GitHub’s `main` branch. If versions match, a higher build number indicates an update. Commits that leave both numbers unchanged are not detected. This preview has no installer feed.
 
 Drafts, recent paths and version history can contain the original data. Treat `~/Library/Application Support/com.stelmachsystems.jsoneditor/` as sensitive. The app adds no encryption to those copies. Use synthetic data when reporting a bug.
 

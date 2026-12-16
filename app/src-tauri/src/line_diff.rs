@@ -20,7 +20,7 @@ fn line(open: &Open, i: usize) -> (&[u8], bool) {
     }
     match bytes.strip_suffix(b"\n") {
         Some(s) => (s.strip_suffix(b"\r").unwrap_or(s), true),
-        None => (bytes, false),
+        None => bytes.strip_suffix(b"\r").map_or((bytes, false), |s| (s, true)),
     }
 }
 
@@ -39,16 +39,24 @@ fn hit(open: &Open, i: usize) -> Hit {
 
 pub fn compare(a: &Open, b: &Open, offset: usize) -> DiffResult {
     let (mut x, mut y) = (count(a), count(b));
+    // When lengths differ, resolve the added/removed records first. The
+    // absence of an EOF newline cannot be applied in the middle of a file.
+    let same_count = x == y;
+    let key = |open, i| {
+        let (body, terminated) = line(open, i);
+        (body, same_count && terminated)
+    };
     let mut head = 0;
-    while head < x.min(y) && line(a, head) == line(b, head) {
+    while head < x.min(y) && key(a, head) == key(b, head) {
         head += 1;
     }
-    while x > head && y > head && line(a, x - 1) == line(b, y - 1) {
+    while x > head && y > head && key(a, x - 1) == key(b, y - 1) {
         x -= 1;
         y -= 1;
     }
     let positional = x - head + (y - head) > ALIGN_LINES;
     let mut out = DiffResult {
+        lines_only: None,
         revisions: (a.revision, b.revision),
         rows: vec![],
         added: 0,
@@ -73,6 +81,10 @@ pub fn compare(a: &Open, b: &Open, offset: usize) -> DiffResult {
         out.ranges.push((new.start, new.end.max(new.start + 1)));
         for i in skip..end {
             out.rows.push(DiffRow {
+                no_eol: [
+                    i < old.len() && !line(a, old.start + i).1,
+                    i < new.len() && !line(b, new.start + i).1,
+                ],
                 insertion: None,
                 line_insert: Some(if i >= old.len() { old.end } else { new.end }),
                 kind: if i >= old.len() {
@@ -91,15 +103,15 @@ pub fn compare(a: &Open, b: &Open, offset: usize) -> DiffResult {
         record(head..x, head..y);
     } else if positional {
         for i in head..x.min(y) {
-            if line(a, i) != line(b, i) {
+            if key(a, i) != key(b, i) {
                 record(i..i + 1, i..i + 1);
             }
         }
         let tail = x.min(y);
         record(tail..x, tail..y);
     } else {
-        let left: Vec<_> = (head..x).map(|i| line(a, i)).collect();
-        let right: Vec<_> = (head..y).map(|i| line(b, i)).collect();
+        let left: Vec<_> = (head..x).map(|i| key(a, i)).collect();
+        let right: Vec<_> = (head..y).map(|i| key(b, i)).collect();
         let deadline = Instant::now() + std::time::Duration::from_secs(2);
         let shift = |r: Range<usize>| head + r.start..head + r.end;
         for op in similar::capture_diff_slices_deadline(
@@ -143,21 +155,20 @@ pub fn merge(
         if body.len() > MERGE_BYTES {
             return Err("tooLarge".into());
         }
-        let eol = if dst.line_bytes(to).ends_with(b"\r\n")
-            || (!dst.line_bytes(to).ends_with(b"\n")
-                && dst.line_bytes(to.saturating_sub(1)).ends_with(b"\r\n"))
-        {
-            "\r\n"
-        } else {
-            "\n"
-        };
-        if to == n && n > 0 && !bytes.ends_with(b"\n") {
+        let eol = [to, to.saturating_sub(1)].into_iter().find_map(|index| {
+            let raw = dst.line_bytes(index);
+            ["\r\n", "\n", "\r"].into_iter().find(|end| raw.ends_with(end.as_bytes()))
+        }).unwrap_or("\n");
+        if to == n && n > 0 && !line(dst, n - 1).1 {
             insert.push_str(eol);
         }
         insert.push_str(std::str::from_utf8(body).map_err(|_| "invalidValue")?);
         if terminated || end < bytes.len() {
             insert.push_str(eol);
         }
+    }
+    if &bytes[start..end] == insert.as_bytes() {
+        return Err("mergeConflict".into());
     }
     let size = bytes.len() - (end - start) + insert.len();
     if end - start > MERGE_BYTES
@@ -228,5 +239,31 @@ mod tests {
             assert_eq!(undo::apply(&bytes, &reverse).unwrap().0, dst.as_bytes());
         }
         assert!(merge(&open("1"), &open("2"), Some(usize::MAX), 0, true).is_err());
+    }
+
+    #[test]
+    fn cr_only_matches_editor_and_merges_keep_original_endings() {
+        let saved = open("[\r1,\r2\r]\r");
+        assert!(compare(&open("[\n1,\n2\n]\n"), &saved, 0).rows.is_empty());
+        let plan = merge(&open("3\n"), &saved, Some(0), 2, true).unwrap();
+        assert_eq!(undo::apply(saved.doc.src(), &plan.edits).unwrap().0, b"[\r1,\r3\r]\r");
+    }
+
+    #[test]
+    fn eof_changes_make_progress_without_deleting_unselected_records() {
+        for (src, dst) in [("1", "1\n2\n"), ("1\n2\n", "1"), ("1", "1\r\n2\r\n3")] {
+            let a = open(src);
+            let mut b = open(dst);
+            for _ in 0..4 {
+                let diff = compare(&a, &b, 0);
+                let Some(row) = diff.rows.first() else { break };
+                let plan = merge(&a, &b, row.before.as_ref().map(|h| h.line),
+                    row.after.as_ref().map(|h| h.line).or(row.line_insert).unwrap(), row.after.is_some()).unwrap();
+                let next = undo::apply(b.doc.src(), &plan.edits).unwrap().0;
+                assert_ne!(next, b.doc.src());
+                b = Open::new(next, false);
+            }
+            assert!(compare(&a, &b, 0).rows.is_empty());
+        }
     }
 }

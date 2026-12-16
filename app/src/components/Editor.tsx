@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 import { isolateHistory, undo, redo } from "@codemirror/commands";
 import { invoke } from "@tauri-apps/api/core";
 import { assistance, type Schema } from "../schema";
-import { getSearchQuery, searchPanelOpen } from "@codemirror/search";
+import { closeSearchPanel, getSearchQuery, openSearchPanel, searchPanelOpen, setSearchQuery } from "@codemirror/search";
 import { basicSetup } from "codemirror";
 import { yaml } from "@codemirror/lang-yaml";
 import { xml } from "@codemirror/lang-xml";
@@ -34,6 +34,7 @@ interface Props {
   schema: string | null;
   indent: string;
   hint: string;
+  phrases: Record<string, string>;
   ref: Ref<EditorHandle>;
   initialText: string;
   dialect: Dialect;
@@ -120,8 +121,9 @@ const extendedLanguage = StreamLanguage.define({
 });
 
 /** Editing surface for documents small enough to hold in the web view. */
-export function Editor({ ref, schema, onViewport, onMatches, indent, hint, initialText, dialect, gitRanges, diagnostics, describe, target, onChange, onCursor }: Props) {
+export function Editor({ ref, schema, onViewport, onMatches, indent, hint, phrases, initialText, dialect, gitRanges, diagnostics, describe, target, onChange, onCursor }: Props) {
   const suggestions = useRef(new Compartment());
+  const locale = useRef(new Compartment());
   const settings = useRef(new Compartment());
   const language = useRef(new Compartment());
   const changes = useRef(new Compartment());
@@ -140,6 +142,7 @@ export function Editor({ ref, schema, onViewport, onMatches, indent, hint, initi
         doc: initialText,
         extensions: [
           basicSetup,
+          locale.current.of(EditorState.phrases.of(phrases)),
           suggestions.current.of([]),
           settings.current.of([]),
           changes.current.of([]),
@@ -199,6 +202,19 @@ export function Editor({ ref, schema, onViewport, onMatches, indent, hint, initi
   useEffect(() => {
     view.current?.dispatch({ effects: settings.current.reconfigure([indentUnit.of(indent || "  "), placeholder(hint)]) });
   }, [indent, hint]);
+
+  useEffect(() => {
+    const v = view.current;
+    if (!v || v.state.facet(EditorState.phrases).includes(phrases)) return;
+    // Search builds its labels when the panel mounts.
+    const query = searchPanelOpen(v.state) ? getSearchQuery(v.state) : null;
+    if (query) closeSearchPanel(v);
+    v.dispatch({ effects: locale.current.reconfigure(EditorState.phrases.of(phrases)) });
+    if (query) {
+      openSearchPanel(v);
+      v.dispatch({ effects: setSearchQuery.of(query) });
+    }
+  }, [phrases]);
 
   useEffect(() => {
     const grammar = dialect === "yaml" ? yaml() : dialect === "xml" ? xml() :

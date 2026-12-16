@@ -956,6 +956,7 @@ async fn extract(doc: DocId, query: String, state: State<'_, AppState>) -> Resul
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DiffRow {
+    no_eol: [bool; 2],
     insertion: Option<(NodeId, Option<NodeId>)>,
     line_insert: Option<usize>,
     /// `added`, `removed` or `changed`.
@@ -969,6 +970,7 @@ struct DiffRow {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct DiffResult {
+    lines_only: Option<&'static str>,
     revisions: (u32,u32),
     rows: Vec<DiffRow>,
     added: usize,
@@ -984,36 +986,57 @@ struct DiffResult {
 async fn compare(before: DocId, after: DocId, textual: bool, offset: usize, state: State<'_, AppState>) -> Result<DiffResult, String> {
     let a = state.get(before)?;
     let b = state.get(after)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        if textual || a.doc.dialect.source_only() || b.doc.dialect.source_only() { return line_diff::compare(&a, &b, offset); }
-        let diff = jsoncore::diff_page(&a.doc, &b.doc, offset, MAX_SEARCH_HITS);
-        let side = |open: &Open, id: Option<NodeId>| id.map(|id| make_hit(open, id, false, member_anchor(open, id)));
-        DiffResult {
-            revisions:(a.revision,b.revision),
-            rows: diff
-                .changes
-                .iter()
-                .map(|c| DiffRow {
-                    insertion: c.insertion,
-                    line_insert: None,
-                    kind: match c.kind {
-                        jsoncore::ChangeKind::Added => "added",
-                        jsoncore::ChangeKind::Removed => "removed",
-                        jsoncore::ChangeKind::Changed => "changed",
-                    },
-                    before: side(&a, c.a),
-                    after: side(&b, c.b),
-                })
-                .collect(),
-            added: diff.added,
-            removed: diff.removed,
-            changed: diff.changed,
-            positional: false,
-            ranges: vec![],
-        }
-    })
-    .await
-    .map_err(|e| e.to_string())
+    let hidden_bom = |id, open: &Open| -> Result<bool, String> {
+        Ok(open.editable && open.doc.dialect == Dialect::Jsonl && state.meta(id)?.endings.bom)
+    };
+    let invalid_bom = hidden_bom(before, &a)? || hidden_bom(after, &b)?;
+    tauri::async_runtime::spawn_blocking(move || compare_documents(&a, &b, textual, offset, invalid_bom))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+fn compare_documents(a: &Open, b: &Open, textual: bool, offset: usize, invalid_bom: bool) -> DiffResult {
+    let reason = if a.doc.dialect.source_only() || b.doc.dialect.source_only() {
+        Some("source")
+    } else if invalid_bom || !a.doc.is_valid() || !b.doc.is_valid() {
+        Some("invalid")
+    } else if a.warnings.count > 0 || b.warnings.count > 0 {
+        Some("duplicates")
+    } else {
+        None
+    };
+    if textual || reason.is_some() {
+        let mut result = line_diff::compare(a, b, offset);
+        result.lines_only = reason;
+        return result;
+    }
+    let diff = jsoncore::diff_page(&a.doc, &b.doc, offset, MAX_SEARCH_HITS);
+    let side = |open: &Open, id: Option<NodeId>| id.map(|id| make_hit(open, id, false, member_anchor(open, id)));
+    DiffResult {
+        lines_only: None,
+        revisions:(a.revision,b.revision),
+        rows: diff
+            .changes
+            .iter()
+            .map(|c| DiffRow {
+                no_eol: [false, false],
+                insertion: c.insertion,
+                line_insert: None,
+                kind: match c.kind {
+                    jsoncore::ChangeKind::Added => "added",
+                    jsoncore::ChangeKind::Removed => "removed",
+                    jsoncore::ChangeKind::Changed => "changed",
+                },
+                before: side(a, c.a),
+                after: side(b, c.b),
+            })
+            .collect(),
+        added: diff.added,
+        removed: diff.removed,
+        changed: diff.changed,
+        positional: false,
+        ranges: vec![],
+    }
 }
 
 fn session_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
@@ -1244,5 +1267,20 @@ mod tests {
         assert_eq!(std::fs::read(&file).unwrap(), b"two");
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "no temporary file left behind");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn data_mode_falls_back_to_lines_on_ambiguous_documents() {
+        for (left, right, reason) in [
+            ("1", "1 2", "invalid"),
+            (r#"{"a":1,"a":2}"#, r#"{"a":2,"a":1}"#, "duplicates"),
+        ] {
+            let a = Open::new(left.as_bytes().to_vec(), true);
+            let b = Open::new(right.as_bytes().to_vec(), false);
+            let page = compare_documents(&a, &b, false, 0, false);
+            assert_eq!(page.lines_only, Some(reason));
+            assert_eq!(page.changed, 1);
+            assert_eq!(page.rows[0].after.as_ref().unwrap().kind, "line");
+        }
     }
 }

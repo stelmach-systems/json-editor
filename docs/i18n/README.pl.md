@@ -8,9 +8,9 @@ Znajdź pole w drzewie, zmień wartość i od razu zobacz tę samą poprawkę w 
 
 Rdzeń w Rust zapamiętuje pozycje wartości w oryginalnym tekście. Gdy zmieniasz jedno `false` na `true`, sąsiednie pola zachowują wszystkie cyfry identyfikatora i końcowe zero w `2.370`. W drzewie zobaczysz nawet dwa klucze o tej samej nazwie.
 
-**Wersja rozwojowa · 0.1.4**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Wersja rozwojowa · 0.1.5**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Pobierz na Maca z Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.4/JSON-Editor-0.1.4-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Pobierz na Maca z Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.5/JSON-Editor-0.1.5-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Otwórz DMG i przeciągnij JSON Editor do Aplikacji. Kolejne aktualizacje sprawdzisz w oknie „O aplikacji”.
 
@@ -120,7 +120,7 @@ Brudnopisy, ostatnie ścieżki i historia mogą zawierać oryginalne dane. Chro�
 
 <a id="keys"></a>
 
-## Nawigacja w 0.1.4
+## Nawigacja w 0.1.5
 
 F6 przełącza między edytorem i drzewem. Użyj strzałek do nawigacji, Enter do edycji wartości lub rozwijania gałęzi, F2 do zmiany nazwy i Shift+F10 do otwarcia menu. W ⌘P wypróbuj `$.probes[::-1].name` i `$.probes[?(@.online == true && @.name)].name`. Na liście różnic ⌘D wybierz zmianę strzałkami ↑ ↓ i zastosuj ją po lewej lub prawej stronie przez ⌥← lub ⌥→. Sprawdź wynik przed zapisem.
 
@@ -172,7 +172,7 @@ Przy kolejnych wydaniach wybierz **O aplikacji → Sprawdź aktualizacje → Pob
 
 **Co warto sprawdzić ręcznie?**
 
-Edytor obsługuje podzbiór JSONPath. Porównanie danych pokazuje do 200 różnic na stronie i uwzględnia pierwsze wystąpienie powtórzonego klucza. Duplikaty sprawdzaj w trybie Linie. Zewnętrzne przekształcenia, w tym jq, mogą zaokrąglać liczby. Przed eksportem sprawdź długie identyfikatory.
+Edytor obsługuje podzbiór JSONPath. Jeśli podczas wykonywania zapytania trzeba zachować ponad milion elementów w jednym kroku, edytor wyświetla ostrzeżenie i przerywa operację. Porównanie pokazuje do 200 różnic na stronie. Błędy składni i duplikaty kluczy powodują automatyczne przejście na Linie. Podpowiedzi schematu pomijają liczby całkowite spoza bezpiecznego zakresu JavaScript. Zewnętrzne przekształcenia, w tym jq, mogą zaokrąglać liczby. Przed eksportem sprawdź długie identyfikatory.
 
 ## Projekt i licencja
 

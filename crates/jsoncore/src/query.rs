@@ -568,9 +568,28 @@ fn select(doc: &Document, node: NodeId, selector: &Selector, out: &mut Vec<NodeI
 /// Evaluates a JSONPath expression. `Err` carries a message for the user.
 /// At most `limit` nodes are kept at any step. Recursive matches are deduplicated in document order.
 pub fn json_path(doc: &Document, path: &str, limit: usize) -> Result<Vec<NodeId>, String> {
+    evaluate(doc, path, limit, false)
+}
+
+/// Reject partial results, including intermediate steps, before display or export.
+pub fn json_path_checked(doc: &Document, path: &str, limit: usize) -> Result<Vec<NodeId>, String> {
+    evaluate(doc, path, limit, true)
+}
+
+fn evaluate(doc: &Document, path: &str, budget: usize, checked: bool) -> Result<Vec<NodeId>, String> {
     let steps = PathParser { s: path.as_bytes(), i: 0 }.parse()?;
-    let mut current: Vec<NodeId> = doc.root().into_iter().take(limit).collect();
-    for step in &steps {
+    if checked && budget == 0 && doc.root().is_some() { return Err("queryLimit".into()); }
+    let mut current: Vec<NodeId> = doc.root().into_iter().take(budget).collect();
+    let mut steps = steps.iter().peekable();
+    while let Some(step) = steps.next() {
+        // Stream a wildcard directly into a following field lookup. Even a
+        // very wide array can then produce a small, complete result.
+        let field = if !step.recursive && matches!(step.selector, Selector::Wildcard)
+            && matches!(steps.peek(), Some(Step { recursive: false, selector: Selector::Key(_) })) {
+            steps.next()
+        } else { None };
+        let strict = checked || steps.peek().is_some();
+        let limit = budget.saturating_add(usize::from(strict));
         let mut next = Vec::new();
         for &node in &current {
             if step.recursive {
@@ -581,10 +600,16 @@ pub fn json_path(doc: &Document, path: &str, limit: usize) -> Result<Vec<NodeId>
                         break;
                     }
                 }
+            } else if let Some(field) = field {
+                for child in doc.children(node) {
+                    select(doc, child, &field.selector, &mut next, limit);
+                    if next.len() >= limit { break; }
+                }
             } else {
                 select(doc, node, &step.selector, &mut next, limit);
             }
             if next.len() >= limit {
+                if strict { return Err("queryLimit".into()); }
                 next.truncate(limit);
                 break;
             }

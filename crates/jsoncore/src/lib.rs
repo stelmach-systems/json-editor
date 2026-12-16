@@ -9,7 +9,7 @@
 //! The parser never fails. Problems are collected as [`Diagnostic`]s and
 //! parsing continues, so a broken document still gets a usable tree.
 
-use memchr::{memchr, memchr2, memchr_iter};
+use memchr::{memchr, memchr2, memchr2_iter};
 
 mod dialect;
 mod diff;
@@ -21,7 +21,7 @@ mod repair;
 pub use dialect::{number_value, Dialect};
 pub use diff::{compare_numbers, diff, diff_page, Change, ChangeKind, Diff};
 pub use format::{detect_indent, format, format_limited, Style};
-pub use query::{find_in, find_text, json_path, string_value, SearchField, TextHit, TextSearch};
+pub use query::{find_in, find_text, json_path, json_path_checked, string_value, SearchField, TextHit, TextSearch};
 pub use repair::{repair, repair_edits, Repaired};
 
 /// Index of a node in [`Document::nodes`].
@@ -773,7 +773,9 @@ pub struct LineIndex {
 impl LineIndex {
     pub fn new(src: &[u8]) -> Self {
         let mut starts = vec![0u32];
-        starts.extend(memchr_iter(b'\n', src).map(|i| i as u32 + 1));
+        starts.extend(memchr2_iter(b'\r', b'\n', src)
+            .filter(|&i| src[i] == b'\n' || src.get(i + 1) != Some(&b'\n'))
+            .map(|i| i as u32 + 1));
         LineIndex { starts, len: src.len() as u32 }
     }
 

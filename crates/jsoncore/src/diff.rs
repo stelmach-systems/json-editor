@@ -6,7 +6,7 @@
 //! is reported as one addition rather than as a change to everything after it.
 
 use crate::{string_value, Document, Kind, NodeId};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,16 +55,72 @@ fn hash_of(value: impl Hash) -> u64 {
     h.finish()
 }
 
-/// A number's value independent of how it is written: sign, significant
-/// digits without leading or trailing zeros, and a power of ten.
-fn number_key(text: &[u8]) -> (bool, Vec<u8>, i64) {
+// The decimal point position can exceed any fixed-width integer. Keep the
+// common case allocation-free and adjust exceptionally long exponents in
+// decimal, in linear time even for a token with millions of exponent digits.
+#[derive(PartialEq, Eq, Hash)]
+enum Position {
+    Small(i64),
+    Large(bool, Vec<u8>),
+}
+
+impl Position {
+    fn new(raw: &[u8], shift: i64) -> Self {
+        let negative = raw.first() == Some(&b'-');
+        let raw = raw.strip_prefix(b"-").or_else(|| raw.strip_prefix(b"+")).unwrap_or(raw);
+        let raw = &raw[raw.iter().take_while(|&&d| d == b'0').count()..];
+        const LIMIT: i64 = 1_000_000_000_000_000_000;
+        if raw.len() <= 18 {
+            let n = raw.iter().fold(0i64, |n, d| n * 10 + i64::from(d - b'0'));
+            let pos = shift + if negative { -n } else { n };
+            if pos.abs() < LIMIT {
+                return Self::Small(pos);
+            }
+            return Self::Large(negative, pos.abs().to_string().into_bytes());
+        }
+        // |shift| is bounded by the document size, so the sign cannot flip.
+        let mut digits = raw.to_vec();
+        let mut carry = if negative { -shift } else { shift };
+        for d in digits.iter_mut().rev() {
+            if carry == 0 { break; }
+            carry += i64::from(*d - b'0');
+            *d = b'0' + carry.rem_euclid(10) as u8;
+            carry = carry.div_euclid(10);
+        }
+        if carry > 0 { digits.insert(0, b'1'); }
+        if digits[0] == b'0' {
+            digits.remove(0);
+            if digits.len() <= 18 {
+                let n = digits.iter().fold(0i64, |n, d| n * 10 + i64::from(d - b'0'));
+                return Self::Small(if negative { -n } else { n });
+            }
+        }
+        Self::Large(negative, digits)
+    }
+
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        use Position::*;
+        match (self, other) {
+            (Small(a), Small(b)) => a.cmp(b),
+            (Large(false, _), Small(_)) | (Small(_), Large(true, _)) => std::cmp::Ordering::Greater,
+            (Small(_), Large(false, _)) | (Large(true, _), Small(_)) => std::cmp::Ordering::Less,
+            (Large(sa, a), Large(sb, b)) => sb.cmp(sa).then_with(|| {
+                let order = a.len().cmp(&b.len()).then_with(|| a.cmp(b));
+                if *sa { order.reverse() } else { order }
+            }),
+        }
+    }
+}
+
+/// Sign, significant digits and decimal point position relative to the first digit.
+fn number_key(text: &[u8]) -> (bool, Vec<u8>, Position) {
     let mut i = 0;
     let negative = text.first() == Some(&b'-');
     if matches!(text.first(), Some(b'-' | b'+')) {
         i = 1;
     }
     match &text[i..] {
-        b"NaN" | b"Infinity" => return (negative, text[i..].to_vec(), 0),
+        b"NaN" | b"Infinity" => return (negative, text[i..].to_vec(), Position::Small(0)),
         [b'0', b'x' | b'X', hex @ ..] => {
             if let Some(n) = std::str::from_utf8(hex)
                 .ok()
@@ -74,12 +130,13 @@ fn number_key(text: &[u8]) -> (bool, Vec<u8>, i64) {
                 return (negative && n != 0, digits, exp);
             }
             // Never round a large integer to compare it.
-            return (negative, text[i..].to_ascii_lowercase(), 0);
+            return (negative, text[i..].to_ascii_lowercase(), Position::Small(0));
         }
         _ => {}
     }
     let mut digits = Vec::new();
     let mut exponent: i64 = 0;
+    let mut written = &[][..];
     let mut in_fraction = false;
     while i < text.len() {
         match text[i] {
@@ -91,8 +148,7 @@ fn number_key(text: &[u8]) -> (bool, Vec<u8>, i64) {
             }
             b'.' => in_fraction = true,
             b'e' | b'E' => {
-                let written = std::str::from_utf8(&text[i + 1..]).ok().and_then(|s| s.parse::<i64>().ok());
-                exponent = exponent.saturating_add(written.unwrap_or(0));
+                written = &text[i + 1..];
                 break;
             }
             _ => break,
@@ -106,9 +162,10 @@ fn number_key(text: &[u8]) -> (bool, Vec<u8>, i64) {
         exponent = exponent.saturating_add(1);
     }
     if digits.is_empty() {
-        return (false, digits, 0);
+        return (false, digits, Position::Small(0));
     }
-    (negative, digits, exponent)
+    let position = Position::new(written, exponent + digits.len() as i64);
+    (negative, digits, position)
 }
 
 /// Compare decimal source tokens without rounding large identifiers through f64.
@@ -120,13 +177,14 @@ pub fn compare_numbers(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
             .total_cmp(&crate::number_value(b).unwrap_or_default());
     }
     let magnitude = da.is_empty().cmp(&db.is_empty()).reverse()
-        .then_with(|| (da.len() as i128 + ea as i128).cmp(&(db.len() as i128 + eb as i128)))
+        .then_with(|| ea.cmp(&eb))
         .then_with(|| da.cmp(&db));
     nb.cmp(&na).then(if na { magnitude.reverse() } else { magnitude })
 }
 
 /// One hash per node such that equal hashes mean equal values.
-fn hashes(doc: &Document) -> Vec<u64> {
+fn hashes(doc: &Document) -> Option<Vec<u64>> {
+    let mut names = HashSet::new();
     let count = doc.nodes.len();
     let mut out = vec![0u64; count];
     // Children have larger ids than their parent, so going backwards every
@@ -136,10 +194,13 @@ fn hashes(doc: &Document) -> Vec<u64> {
         out[id as usize] = match node.kind {
             Kind::Object => {
                 // Summed, so the order of members does not matter.
+                if names.capacity() > 4096 { names = HashSet::new(); }
+                names.clear();
                 let mut sum = 0u64;
                 for child in doc.children(id) {
                     let key = doc.key(child).map(string_value).unwrap_or_default();
                     sum = sum.wrapping_add(hash_of((key.as_ref(), out[child as usize])));
+                    if !names.insert(key) { return None; }
                 }
                 hash_of((0u8, sum))
             }
@@ -159,7 +220,7 @@ fn hashes(doc: &Document) -> Vec<u64> {
             Kind::Invalid => hash_of((7u8, doc.text(id))),
         };
     }
-    out
+    Some(out)
 }
 
 struct Run<'d> {
@@ -208,7 +269,6 @@ impl Run<'_> {
     }
 
     fn objects(&mut self, a: NodeId, b: NodeId, depth: usize) {
-        // With duplicate keys the first one stands for the member.
         let mut in_b: HashMap<String, (NodeId, bool)> = HashMap::new();
         for child in self.b.children(b) {
             let key = self.b.key(child).map(string_value).unwrap_or_default().into_owned();
@@ -312,7 +372,19 @@ pub fn diff(a: &Document, b: &Document, limit: usize) -> Diff {
 /// Return a bounded page without allocating the changes on earlier pages.
 pub fn diff_page(a: &Document, b: &Document, offset: usize, limit: usize) -> Diff {
     if a.src() == b.src() && a.dialect == b.dialect { return Diff::default(); }
-    let mut run = Run { a, b, ha: hashes(a), hb: hashes(b), offset, limit, out: Diff::default() };
+    // A partial tree or ambiguous names cannot establish source equality.
+    // The app provides a line diff here. Other callers get one opaque change.
+    let opaque = || {
+        let mut out = Diff { changed: 1, ..Diff::default() };
+        if offset == 0 && limit > 0 {
+            out.changes.push(Change { kind: ChangeKind::Changed, a: a.root(), b: b.root(), insertion: None });
+        }
+        out
+    };
+    if !a.is_valid() || !b.is_valid() { return opaque(); }
+    let Some(ha) = hashes(a) else { return opaque() };
+    let Some(hb) = hashes(b) else { return opaque() };
+    let mut run = Run { a, b, ha, hb, offset, limit, out: Diff::default() };
     match (a.root(), b.root()) {
         (Some(x), Some(y)) => run.pair(x, y, 0),
         (Some(x), None) => run.push(ChangeKind::Removed, Some(x), None),
@@ -404,5 +476,33 @@ mod tests {
         let a = format!("{}1{}", "[".repeat(depth), "]".repeat(depth));
         let b = format!("{}2{}", "[".repeat(depth), "]".repeat(depth));
         assert_eq!(diff(&Document::parse(a), &Document::parse(b), 10).total(), 1);
+    }
+
+    #[test]
+    fn incomplete_trees_never_hide_trailing_input() {
+        let a = Document::parse(r#"{"a":1}"#);
+        let b = Document::parse(r#"{"a":1} {"x":2}"#);
+        assert_eq!(diff(&a, &b, 1).total(), 1);
+        assert_eq!(diff(&b, &b, 1).total(), 0);
+    }
+
+    #[test]
+    fn repeated_names_cannot_cancel_out_in_a_parent_hash() {
+        let a = Document::parse(r#"[{"id":1,"id":2}]"#);
+        for b in [r#"[{"id":2,"id":1}]"#, r#"[{"id":1,"\u0069d":3}]"#] {
+            assert_eq!(diff(&a, &Document::parse(b), 1).total(), 1);
+        }
+    }
+
+    #[test]
+    fn exponents_beyond_machine_range_compare_exactly() {
+        let a = Document::parse("1e10000000000000000001");
+        let b = Document::parse("1e10000000000000000002");
+        assert_eq!(diff(&a, &b, 2).total(), 1);
+        assert!(compare_numbers(b"1e-99999999999999999999", b"1e-99999999999999999998").is_lt());
+        assert_eq!(compare_numbers(b"1e10000000000000000000000000000000000000000",
+                                   b"10e9999999999999999999999999999999999999999"), std::cmp::Ordering::Equal);
+        let d = Document::parse("[1e9223372036854775808,2]");
+        assert_eq!(crate::json_path(&d, "$[?(@ > 2)]", 10).unwrap(), [1]);
     }
 }

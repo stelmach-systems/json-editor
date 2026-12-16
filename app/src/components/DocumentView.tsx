@@ -688,6 +688,7 @@ export function DocumentView({ session, persistView, openJson, ref, initialInfo,
         {editable ? (
           <Editor
             hint={t.emptyDraft}
+            phrases={t.editorPhrases}
             indent={indentation === "auto" ? info.indent : indentation === "tab" ? "\t" : " ".repeat(Number(indentation))}
             dialect={info.dialect}
             ref={editor}

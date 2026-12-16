@@ -1,7 +1,15 @@
-JSON Editor 0.1.4 · Apple Silicon · macOS 15+
+JSON Editor 0.1.5 · Apple Silicon · macOS 15+
 
 PL
-JSONPath obsługuje wiele pól, wycinki z krokiem i łączenie warunków. Walidacja i podpowiedzi JSON Schema rozpoznają lokalne odwołania do plików JSON. Porównanie ma strony po 200 zmian i umożliwia scalanie linii dużych dokumentów. F6 przenosi fokus do drzewa. Zapisz dokumenty przed instalacją. Wersja rozwojowa z podpisem ad hoc, bez notaryzacji Apple.
+• Porównanie przełącza się na linie, gdy dokument zawiera błędy składni lub powtórzone klucze. Po scaleniu można dalej używać strzałek. Poprawiono obsługę CR i brakującego końca linii.
+• Import CSV zachowuje puste pola w cudzysłowach. JSONPath ostrzega o przekroczeniu limitu zamiast zwracać niepełne dane. Poprawiono indeksy JSON Pointer i porównywanie liczb z bardzo dużymi wykładnikami.
+• Podpowiedzi JSON Schema pomijają nieprecyzyjne liczby i zajęte nazwy pól oraz respektują ograniczenia enum i const. Panel ⌘F jest dostępny po polsku.
+
+Zapisz dokumenty przed instalacją. Wersja rozwojowa z podpisem ad hoc i podpisanym manifestem aktualizacji. Brak notaryzacji Apple. macOS może zablokować pierwsze uruchomienie.
 
 EN
-JSONPath adds multiple selectors, stepped slices and combined filters. Schema validation and suggestions support local JSON file references. Review changes in pages of 200 and merge lines in large documents. Press F6 to focus the tree. Save your documents before installing. This ad hoc signed development preview has no Apple notarization.
+• Comparison switches to lines for syntax errors and duplicate keys. Arrow navigation continues after a merge. Fixed handling of CR and missing final newlines.
+• CSV import keeps quoted empty records. JSONPath reports query limits before exporting partial results. Fixed JSON Pointer array indices and comparisons with very large exponents.
+• JSON Schema suggestions skip unsafe integers and existing keys and respect enum and const constraints. The Find panel now supports Polish.
+
+Save documents before installing. This development preview has an ad hoc signature and a signed update manifest. Apple has not notarized it. macOS may block the first launch.

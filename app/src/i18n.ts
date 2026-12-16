@@ -1,6 +1,12 @@
 export type Lang = "pl" | "en";
 
 const en = {
+  editorPhrases: {} as Record<string, string>,
+  queryLimit: "This query exceeds one million items. Narrow the selection before opening the results.",
+  diffInvalid: "A document has syntax errors. Comparing lines until the errors are fixed.",
+  diffDuplicates: "A document contains duplicate keys. Comparing lines to include every occurrence.",
+  noEol: "No final newline",
+  sameLines: "No differences between the lines.",
   catalogSearch: "Find a schema by name or file extension",
   cacheSchema: "Download and use",
   useCached: "Use offline",
@@ -368,6 +374,18 @@ const en = {
 };
 
 const pl: typeof en = {
+  editorPhrases: {
+    Find: "Znajdź", Replace: "Zamień na", next: "Następne", previous: "Poprzednie", all: "Wszystkie",
+    "match case": "Uwzględnij wielkość liter", regexp: "Wyrażenie regularne", "by word": "Całe słowa",
+    replace: "Zamień", "replace all": "Zamień wszystko", close: "Zamknij", "Go to line": "Przejdź do linii",
+    go: "Przejdź", "current match": "Bieżące trafienie", "on line": "w linii",
+    "replaced match on line $": "Zamieniono trafienie w linii $", "replaced $ matches": "Zamieniono trafienia ($)",
+  },
+  queryLimit: "Zapytanie przekracza limit miliona elementów. Zawęź zakres przed otwarciem wyników.",
+  diffInvalid: "Dokument zawiera błędy składni. Do czasu ich poprawienia porównujemy linie.",
+  diffDuplicates: "Dokument zawiera powtórzone klucze. Porównujemy linie, aby uwzględnić każde wystąpienie.",
+  noEol: "Brak końca linii",
+  sameLines: "Brak różnic między liniami.",
   catalogSearch: "Znajdź schemat po nazwie lub rozszerzeniu",
   cacheSchema: "Pobierz i użyj",
   useCached: "Użyj lokalnie",

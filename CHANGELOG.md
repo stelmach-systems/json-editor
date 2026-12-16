@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5 · Reliable comparison, import and search
+
+- Switch to line comparison for invalid documents and duplicate keys. Preserve keyboard focus after merging and show missing final newlines. Handle CR, LF and CRLF.
+- Keep quoted empty records in single-column CSV. Stream wildcard field lookups across wide arrays and stop oversized JSONPath queries before exporting partial results.
+- Reject signed array indices in JSON Pointer. Compare arbitrarily long decimal exponents without rounding or overflowing.
+- Avoid unsafe integer suggestions and repeated property names in JSON Schema completion. Honor boolean enum and const restrictions. Localize the CodeMirror Find panel in Polish.
+- Update through **About** on Apple Silicon. This development preview uses an ad hoc signature and has no Apple notarization.
+
 ## 0.1.4 · Queries, comparison and keyboard navigation
 
 - Select multiple fields and indices, use stepped or reversed slices, and combine JSONPath filter conditions.

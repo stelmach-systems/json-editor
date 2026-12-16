@@ -62,3 +62,11 @@ test("virtual row indexes round-trip across adjacent long lines and a short tail
   assert.equal(visualRow(wraps,1,99999),100051);
   assert.deepEqual(position([],11), {line:11,column:0});
 });
+
+test("CSV preserves quoted empty records while skipping physical blanks", () => {
+  for (const eol of ["\n","\r\n","\r"]) {
+    const raw = ["name",'""',"","abc",'""'].join(eol);
+    assert.deepEqual(JSON.parse(convert("\ufeff"+raw,"csv")),[{name:""},{name:"abc"},{name:""}]);
+  }
+  assert.deepEqual(JSON.parse(convert('name\n"a\n\nb"\n""\n',"csv")),[{name:"a\n\nb"},{name:""}]);
+});

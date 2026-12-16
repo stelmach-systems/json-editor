@@ -6,9 +6,9 @@
 
 JSON Editor ist ein lokaler macOS-Editor für API-Antworten, Konfigurationen und Datenexporte. Wähle einen Wert im Baum und bearbeite ihn direkt. Der Rust-Index verweist auf den Originaltext. Benachbarte Zahlen, doppelte Schlüssel und die Reihenfolge bleiben bei dieser Änderung erhalten.
 
-**Entwicklungsversion · 0.1.4**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Entwicklungsversion · 0.1.5**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
 
-**[Für Apple Silicon herunterladen · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.4/JSON-Editor-0.1.4-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Für Apple Silicon herunterladen · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.5/JSON-Editor-0.1.5-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Öffne das DMG und ziehe JSON Editor in Programme. Updates findest du unter „About“. Ohne Apple-Notarisierung kann macOS den Start blockieren.
 

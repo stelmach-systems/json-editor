@@ -200,7 +200,9 @@ fn delta(root: &Path, file: &Path, older: u64, newer: u64) -> Result<(usize, boo
         };
         let left = load(&a)?;
         let right = load(&b)?;
-        if left.is_valid() && right.is_valid() {
+        if left.is_valid() && right.is_valid()
+            && diagnostics::duplicates(&left).count == 0 && diagnostics::duplicates(&right).count == 0
+        {
             let d = jsoncore::diff(&left, &right, 0);
             return Ok((d.added + d.removed + d.changed, false));
         }

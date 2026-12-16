@@ -8,9 +8,9 @@ Find a value in a tree, edit it in place and see exactly what changed in the sou
 
 The Rust index points into the original text. Change a single boolean and the surrounding document keeps its spelling, from a 16-digit ID to the trailing zero in `2.370`. You can even inspect two keys with the same name.
 
-**Development preview · 0.1.4**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
+**Development preview · 0.1.5**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
 
-**[Download for Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.4/JSON-Editor-0.1.4-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+**[Download for Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.5/JSON-Editor-0.1.5-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
 
 Open the DMG and drag JSON Editor to Applications. Use About to check for future updates.
 
@@ -156,6 +156,8 @@ python3 -B scripts/test_release_macos.py
 scripts/test-quicklook.sh
 ```
 
+For the keyboard regression test, start `npm run dev` in `app/` and open `/tests/compare.html` on the local server. The page renders the comparison panel with simulated document responses and checks focus and arrow navigation after two merges.
+
 <a id="faq"></a>
 
 ## FAQ
@@ -172,7 +174,7 @@ For subsequent releases choose **About → Check for updates → Download**. Sav
 
 **What should I double-check?**
 
-JSONPath implements a subset of the syntax. Data comparison shows 200 differences per page and uses the first occurrence of a repeated key. Use Lines to review duplicates. External transformations such as jq can round numbers. Check large identifiers before exporting.
+JSONPath implements a subset of the syntax. Queries that exceed one million stored items in a step stop with a warning. Comparison shows 200 differences per page and switches to Lines for syntax errors or duplicate keys. Schema hints omit integers outside the safe JavaScript range. External transformations such as jq can round numbers. Check large identifiers before exporting.
 
 ## Project and license
 

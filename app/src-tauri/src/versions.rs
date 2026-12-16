@@ -70,7 +70,7 @@ pub async fn git_ranges(
         // No structural index is needed to draw the line gutter.
         let left = String::from_utf8_lossy(&original);
         let right = String::from_utf8_lossy(current.doc.src());
-        let normalize = |s: &str| s.trim_start_matches('\u{feff}').replace("\r\n", "\n");
+        let normalize = |s: &str| s.trim_start_matches('\u{feff}').replace("\r\n", "\n").replace('\r', "\n");
         let a = normalize(&left);
         let b = normalize(&right);
         let diff = similar::TextDiff::configure()
@@ -155,6 +155,9 @@ pub fn prepare(
         return Ok(TreeOp::Prepared(line_diff::merge(
             &src, dst, from, to, replace,
         )?));
+    }
+    if !src.doc.is_valid() || !dst.doc.is_valid() || src.warnings.count > 0 || dst.warnings.count > 0 {
+        return Err("mergeConflict".into());
     }
     let node = NodeId::try_from(to).map_err(|_| "invalidTarget")?;
     dst.check_node(node)?;

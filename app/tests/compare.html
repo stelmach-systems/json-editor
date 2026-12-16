@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>ComparePanel keyboard regression</title>
+<output>Running</output>
+<div id="test"></div>
+<script type="module">
+  // Run with Vite at /tests/compare.html. Only the Tauri document RPC is
+  // simulated. Focus, modal scope, rendering and key handling use the DOM.
+  import { createElement } from "react";
+  import { createRoot } from "react-dom/client";
+  import { mockIPC, clearMocks } from "@tauri-apps/api/mocks";
+  import { ComparePanel } from "../src/components/ComparePanel.tsx";
+  import { strings } from "../src/i18n.ts";
+
+  const rows = [1,2,3,4].map(id => ({
+    kind:"changed", noEol:[false,false],
+    before:{id, preview:String(id), path:"/"+id},
+    after:{id, preview:String(id+10), path:"/"+id}
+  }));
+  mockIPC(command => {
+    if (command !== "compare") throw Error(command);
+    return {rows:[...rows], changed:rows.length, added:0, removed:0, revisions:[1,1]};
+  });
+  const doc = id => ({id, title:String(id), source:false, writable:true, editable:true});
+  const root = createRoot(document.querySelector("#test"));
+  const out = document.querySelector("output");
+  const list = () => document.querySelector('[role="list"]');
+  const current = () => Array.from(list().children).findIndex(el => el.ariaCurrent === "true");
+  const key = (key, altKey=false) => document.activeElement.dispatchEvent(
+    new KeyboardEvent("keydown", {key, altKey, bubbles:true, cancelable:true}));
+  async function until(predicate, failure) {
+    const start = performance.now();
+    while (!predicate()) {
+      if (performance.now() - start > 4000) throw Error(failure);
+      await new Promise(requestAnimationFrame);
+    }
+  }
+  try {
+    root.render(createElement(ComparePanel, {
+      doc:doc(2), others:[doc(1)], versions:[], file:null, t:strings.en,
+      flush:async () => {}, onClose:() => {},
+      merge:async (_,rev,op) => { rows.splice(rows.findIndex(row => row.after.id === op.to),1); }
+    }));
+    await until(list,"List did not load");
+    list().focus();
+    key("ArrowDown");
+    await until(() => current() === 1,"Cannot select second change");
+    key("ArrowRight",true);
+    await until(() => list()?.children.length === 3,"Merge did not reload");
+    if (document.activeElement !== list()) throw Error("Merge lost keyboard focus");
+    if (current() !== 1) throw Error("Merge reset the selection");
+    key("ArrowDown");
+    await until(() => current() === 2,"Arrow navigation stopped after merge");
+    key("ArrowRight",true);
+    await until(() => list()?.children.length === 2,"Second merge did not reload");
+    if (current() !== 1 || document.activeElement !== list()) throw Error("Last row fallback failed");
+    out.textContent = "PASS — merge preserves focus, selection and arrow navigation";
+  } catch (e) {
+    out.textContent = "FAIL — " + e.message;
+    throw e;
+  } finally {
+    root.unmount();
+    clearMocks();
+  }
+</script>
+</html>

@@ -18,7 +18,7 @@ pub fn pointer(doc: &Document, path: &str) -> Option<NodeId> {
         let key = token.replace("~1", "/").replace("~0", "~");
         let mut children = doc.children(id);
         id = match doc.node(id).kind {
-            Kind::Array if !key.starts_with('0') || key == "0" => {
+            Kind::Array if key == "0" || (!key.starts_with('0') && key.bytes().all(|b| b.is_ascii_digit())) => {
                 children.nth(key.parse().ok()?)?
             }
             Kind::Object => {
@@ -48,7 +48,7 @@ pub fn path_query(doc: &Document, q: &str) -> Result<Vec<NodeId>, String> {
     } else {
         q.to_owned()
     };
-    jsoncore::json_path(doc, &path, MAX_QUERY_NODES)
+    jsoncore::json_path_checked(doc, &path, MAX_QUERY_NODES)
 }
 
 // Save the matched prefix length at each depth. No concatenated path strings
@@ -122,5 +122,24 @@ mod tests {
         }
         assert!(pointer(&open.doc, "/users/1").is_none());
         assert_eq!(fuzzy(&open, "usr frnm").hits[0].id, 3);
+    }
+
+    #[test]
+    fn pointer_requires_unsigned_canonical_array_indices() {
+        let d = Document::parse("[0,1]");
+        assert_eq!(pointer(&d, "/1"), Some(2));
+        for p in ["/+1", "/01", "/-0", "/"] {
+            assert!(pointer(&d, p).is_none());
+        }
+        assert_eq!(pointer(&Document::parse(r#"{"+1":1}"#), "/+1"), Some(1));
+    }
+
+    #[test]
+    fn wildcard_keeps_late_matches_and_rejects_partial_exports() {
+        let d = Document::parse(format!("[{}{{\"marker\":5}}]", "0,".repeat(1_000_000)));
+        assert_eq!(path_query(&d, "$[*].marker").unwrap(), [1_000_002]);
+        assert_eq!(path_query(&d, "$[*]").unwrap_err(), "queryLimit");
+        assert_eq!(path_query(&d, "$[:1000000]").unwrap().len(), 1_000_000);
+        assert_eq!(path_query(&d, "$[:].marker").unwrap_err(), "queryLimit");
     }
 }

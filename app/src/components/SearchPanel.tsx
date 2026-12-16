@@ -111,7 +111,7 @@ export function SearchPanel({ doc, area, t, onPick, onExtract, onClose }: Props)
         {result === null ? (
           <div className="px-4 py-3 text-[12px] leading-5 text-muted">{scope === "auto" ? t.searchHint : scope === "paths" ? t.searchPaths : t.literalHint}</div>
         ) : result.error ? (
-          <div className="px-4 py-3 font-mono text-[12px] text-danger">{result.error}</div>
+          <div className="px-4 py-3 font-mono text-[12px] text-danger">{result.error === "queryLimit" ? t.queryLimit : result.error}</div>
         ) : hits.length === 0 ? (
           <div className="px-4 py-3 text-muted">{t.noResults}</div>
         ) : (

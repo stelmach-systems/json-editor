@@ -114,10 +114,27 @@ export function convert(raw: string, kind: "yaml" | "toml" | "xml" | "csv") {
     if (xml.querySelector("parsererror")) throw Error("invalidDocument");
     return encode(xmlTree(xml.documentElement));
   }
-  const { data: [header, ...rows], errors } = Papa.parse<string[]>(raw, { skipEmptyLines: true });
-  if (errors.some(e => e.code !== "UndetectableDelimiter") || !header || rows.some(r => r.length !== header.length)) throw Error("invalidDocument");
+  // Papa's skipEmptyLines also drops a quoted empty single-column record.
+  // Use record boundaries from the parser so multiline fields stay intact.
+  const input = raw.replace(/^\uFEFF/, "");
+  const rows: string[][] = [];
+  let header: string[] | undefined;
+  let start = 0;
+  Papa.parse<string[]>(input, {
+    step({data, errors, meta}) {
+      if (errors.some(e => e.code !== "UndetectableDelimiter")) throw Error("invalidDocument");
+      const blank = data.length === 1 && data[0] === "" && input[start] !== '"';
+      start = meta.cursor;
+      if (blank) return;
+      if (!header) header = data;
+      else if (data.length !== header.length) throw Error("invalidDocument");
+      else rows.push(data);
+    }
+  });
+  if (!header) throw Error("invalidDocument");
   if (new Set(header).size !== header.length) throw Error("duplicateKeys");
-  return JSON.stringify(rows.map(r => Object.fromEntries(header.map((k,i) => [k,r[i]]))));
+  const columns = header;
+  return JSON.stringify(rows.map(r => Object.fromEntries(columns.map((k,i) => [k,r[i]]))));
 }
 
 // Parse a restricted GET command as data. No shell substitution, config or local files.

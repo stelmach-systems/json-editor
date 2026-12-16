@@ -1,6 +1,6 @@
 # JSON Editor na macOS — stan zgodności
 
-Zakres wersji rozwojowej 0.1.4 dla macOS. Ograniczenia i próby opisano według stanu na 16 grudnia 2026 r.
+Zakres wersji rozwojowej 0.1.5 dla macOS. Ograniczenia i próby opisano według stanu na 16 grudnia 2026 r.
 
 „Działa” oznacza funkcję zaimplementowaną w aplikacji. „Częściowo” oznacza odczuwalne ograniczenie zakresu. „Do sprawdzenia” oznacza brak pełnego testu docelowego. Szczegóły testów są na końcu. Nie wszystkie kombinacje funkcji były testowane ręcznie.
 
@@ -40,8 +40,8 @@ Zakres wersji rozwojowej 0.1.4 dla macOS. Ograniczenia i próby opisano według 
 | Funkcja | Stan | Zakres i ograniczenia |
 | --- | --- | --- |
 | JSON Schema | Działa | Lokalny plik, cztery wbudowane schematy oraz 1664 pozycje w przeszukiwalnym katalogu [SchemaStore](https://github.com/SchemaStore/schemastore). Wybrany schemat można pobrać i zachować do pracy offline. Błędy ze skokiem, generowanie schematu, propozycje pól, enum, wartości domyślne i opisy po najechaniu. Podpowiedzi do miliona znaków. Względne `$ref` do lokalnych plików JSON w katalogu schematu lub niżej, do 32 plików i 8 MiB łącznie. Bez pobierania zależności z sieci. |
-| Zapytania | Działa | Podgląd JSONPath w ⌘P, w tym wybór wielu pól i indeksów, filtry z negacją, koniunkcją i alternatywą, wycinki z krokiem i wyszukiwanie rekurencyjne. Systemowy jq z podglądem w Narzędziach. Wyniki w osobnej karcie. JSONPath jest podzbiorem składni. jq może zaokrąglać liczby. |
-| Różnice | Działa | ⌘D, tryby Dane i Linie, widok obok siebie, liczniki i skok do miejsca zmiany. Strony po 200 różnic. Przy ponad 200 tys. linii łącznie w środkowej części po pominięciu identycznego początku i końca tryb Linie porównuje pozycyjnie. W danych pierwszy klucz reprezentuje duplikaty. Głębokie i duże struktury mogą być grupowane lub porównywane pozycyjnie. |
+| Zapytania | Działa | Podgląd JSONPath w ⌘P, w tym wybór wielu pól i indeksów, filtry z negacją, koniunkcją i alternatywą, wycinki z krokiem i wyszukiwanie rekurencyjne. Systemowy jq z podglądem w Narzędziach. Wyniki w osobnej karcie. Gdy krok wymaga przechowania więcej niż miliona elementów, zapytanie kończy się ostrzeżeniem bez eksportu częściowego wyniku. JSONPath jest podzbiorem składni. jq może zaokrąglać liczby. |
+| Różnice | Działa | ⌘D, tryby Dane i Linie, widok obok siebie, liczniki i skok do miejsca zmiany. Strony po 200 różnic. Przy ponad 200 tys. linii łącznie w środkowej części po pominięciu identycznego początku i końca tryb Linie porównuje pozycyjnie. Przy błędach składni lub duplikatach dostępny jest wyłącznie tryb Linie. Koniec ostatniej linii można scalić po wyrównaniu liczby wierszy. Głębokie i duże struktury mogą być grupowane lub porównywane pozycyjnie. |
 | Tabela | Działa | Tablice obiektów, sortowanie, filtry kolumn, przejście do źródła, eksport CSV w kolejności widoku. Do 256 kolumn i 100 wierszy na stronę. |
 | JSON w napisie | Działa | ⇧⌘I, odczyt, rozwinięcie, edycja, walidacja i zapis z powrotem do napisu. Można także otworzyć osobną kartę. |
 | Inteligentne wartości | Działa | Czas Unix, strefa lokalna i UTC, kolory, URL, Base64 i JWT. Limit 1 MiB. Podgląd JWT nie weryfikuje podpisu. |
@@ -53,7 +53,7 @@ Zakres wersji rozwojowej 0.1.4 dla macOS. Ograniczenia i próby opisano według 
 
 | Funkcja | Stan | Zakres i ograniczenia |
 | --- | --- | --- |
-| Historia lokalna | Działa | Do 100 różnych wersji, czas, wielkość, podgląd i przywracanie z potwierdzeniem przed zapisem. Liczniki względem poprzedniej wersji obliczane w tle. Dla par poprawnych dokumentów JSON do 64 MiB łącznie liczba zmian danych. Dla pozostałych liczba pozycji linii o różnej treści, uwzględniająca zakończenia wierszy. |
+| Historia lokalna | Działa | Do 100 różnych wersji, czas, wielkość, podgląd i przywracanie z potwierdzeniem przed zapisem. Liczniki względem poprzedniej wersji obliczane w tle. Dla par poprawnych dokumentów JSON bez duplikatów do 64 MiB łącznie liczba zmian danych. Dla pozostałych liczba pozycji linii o różnej treści, uwzględniająca zakończenia wierszy. |
 | Wybór wersji | Działa | Dwa niezależne wybory w ⌘D. Można zestawić dwie migawki, karty, bieżącą zawartość dysku lub Git HEAD. |
 | Git | Działa | Po włączeniu śledzenia lokalnego HEAD znaczniki pojawiają się w CodeMirror, widoku natywnym i minimapie. Odświeżanie przy edycji, aktywacji okna i co 5 sekund w widocznej karcie. Migawki pozostają stałe. Aplikacja nie zapisuje zmian w repozytorium. |
 | Scalanie | Działa | Strzałka przenosi pojedynczą zmianę do wybranej edytowalnej karty. Migawki pozostają chronione. Scalanie w Rust sprawdza obie rewizje. Limit przenoszonej linii lub wartości to 64 MiB. Dokument wynikowy do 20 MiB w CodeMirror lub do 1 GB w edycji natywnej. W trybie dużych plików operacja nie może zepsuć poprawnego JSON. |
@@ -72,6 +72,8 @@ Zakres wersji rozwojowej 0.1.4 dla macOS. Ograniczenia i próby opisano według 
 | YAML, TOML i XML | Działa | Karty źródłowe z edycją w CodeMirror, sprawdzaniem składni, filtrowanym podglądem struktury, zapisem w oryginalnym formacie, sesją, historią i porównywaniem linii. Drzewo jest podglądem. Konwersja do edytowalnego JSON otwiera nową kartę. Po przekroczeniu progów CodeMirror dostępny jest podgląd tekstowy. |
 
 ## Weryfikacja
+
+W 0.1.5 dodano testy regresyjne porównywania niepoprawnego JSON i powtórzonych kluczy, końców linii, indeksów JSON Pointer, limitów JSONPath, dużych wykładników, importu CSV, podpowiedzi schematu i polskich etykiet ⌘F. [Test klawiatury](app/tests/compare.html) odtwarza utratę fokusu po scaleniu w 0.1.4 i sprawdza nawigację w 0.1.5 na tym samym zestawie danych.
 
 Przed wydaniem 0.1.4 na Apple M5 z macOS 27.0.1 wykonano 139 testów Rust, 15 testów Node i 7 testów narzędzi wydania, Clippy z ostrzeżeniami jako błędami, kompilację TypeScript i Vite oraz sprawdzenie przykładowego modelu przez swiftc. Test pliku rzadkiego 1 GiB sprawdza ostatnią stronę, a osobny test sprawdza znak emoji na granicy stron. W osobnej aplikacji QA sprawdzono scalanie elementu w środku tablicy, duże ID, zamianę i ⌘Z, zapytanie jq, generowanie schematu i import CSV.
 

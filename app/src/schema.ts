@@ -1,4 +1,4 @@
-import { getLocation } from "jsonc-parser";
+import { findNodeAtOffset, getLocation, parseTree } from "jsonc-parser";
 import { EditorState } from "@codemirror/state";
 import { hoverTooltip } from "@codemirror/view";
 import type { Completion, CompletionContext } from "@codemirror/autocomplete";
@@ -39,6 +39,25 @@ export function atPath(root: Schema, path: (string|number)[]) {
   return nodes;
 }
 
+// JavaScript has already rounded unsafe JSON integers by the time the
+// schema arrives over IPC. Never propose such a value, even inside a default.
+function safeLiteral(value: unknown): boolean {
+  if (typeof value === "number") return Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value));
+  return !value || typeof value !== "object" || Object.values(value).every(safeLiteral);
+}
+
+function siblingNames(raw: string, pos: number) {
+  const names = new Set<string>();
+  const root = parseTree(raw);
+  let container = root && findNodeAtOffset(root, pos, true);
+  while (container && container.type !== "object") container = container.parent;
+  for (const prop of container?.children ?? []) {
+    const name = prop.children?.[0];
+    if (name && (pos < name.offset || pos > name.offset + name.length)) names.add(name.value);
+  }
+  return names;
+}
+
 export function assistance(schema: Schema) {
   function complete({state, pos, explicit}: CompletionContext) {
     if (state.doc.length > 1_000_000) return null;
@@ -50,9 +69,11 @@ export function assistance(schema: Schema) {
     const from = prev && pos <= prev.offset + prev.length ? prev.offset : pos;
     const to = prev && prev.offset === from ? prev.offset + prev.length : pos;
     if (!explicit && from === pos && !/[:{,]\s*$/.test(raw.slice(Math.max(0,pos-10),pos))) return null;
+    const existing = key ? siblingNames(raw, pos) : null;
     const options = new Map<string, Completion>();
     for (const node of atPath(schema,path)) {
       if (key) for (const k of Object.keys(node.properties ?? {})) {
+        if (existing?.has(k)) continue;
         const label = JSON.stringify(k);
         const specs = atPath(schema, [...path, k]);
         const info = specs.map(s => s.description || s.title).find(Boolean);
@@ -61,8 +82,10 @@ export function assistance(schema: Schema) {
         options.set(label,{ label, type:"property", info, detail, boost: node.required?.includes(k) ? 5 : 0, apply:label + (/^\s*:/.test(raw.slice(to,to+80)) ? "" : ": ") });
       } else {
         const types = Array.isArray(node.type) ? node.type : [node.type];
-        for (const value of [...(node.enum ?? []), node.const, node.default, ...(types.includes("boolean") ? [true,false] : []), ...(types.includes("null") ? [null] : [])]) {
-          if (value === undefined) continue;
+        const candidates = node.const !== undefined ? [node.const] : node.enum ??
+          [node.default, ...(types.includes("boolean") ? [true,false] : []), ...(types.includes("null") ? [null] : [])];
+        for (const value of candidates) {
+          if (value === undefined || !safeLiteral(value)) continue;
           const label = JSON.stringify(value);
           options.set(label, { label, type:"constant", info:node.description });
         }

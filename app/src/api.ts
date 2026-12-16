@@ -150,6 +150,7 @@ export const search = (doc: number, query: string, scope: Scope, area: SearchAre
 export const extract = (doc: number, query: string) => invoke<string>("extract", { doc, query });
 
 export interface DiffRow {
+  noEol: [boolean, boolean];
   insertion: [number, number | null] | null;
   lineInsert: number | null;
   kind: "added" | "removed" | "changed";
@@ -158,6 +159,7 @@ export interface DiffRow {
 }
 
 export interface DiffResult {
+  linesOnly: "invalid" | "duplicates" | "source" | null;
   revisions: [number, number];
   rows: DiffRow[];
   added: number;

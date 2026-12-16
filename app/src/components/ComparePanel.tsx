@@ -1,5 +1,5 @@
 import { useModal } from "./useModal";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ArrowLeft, ArrowRight, History, X } from "lucide-react";
 import { compare, type TreeOp, type DiffResult, type DiffRow, type Hit, type Version } from "../api";
@@ -55,13 +55,16 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
   const [reload, setReload] = useState(0);
   const [lineMode, setTextual] = useState(false);
   const choices = [doc, ...others];
-  const linesOnly = doc.source || choices.some(x => (x.id === base || x.id === right) && x.source);
-  const textual = linesOnly || lineMode;
+  const sourceSelected = choices.some(x => (x.id === base || x.id === right) && x.source);
+  const requestedLines = sourceSelected || lineMode;
   const [result, setResult] = useState<DiffResult | null>(null);
   const [error, setError] = useState("");
   const [index, setIndex] = useState(0);
   const list = useRef<HTMLDivElement | null>(null);
   const request = useRef([0,0]);
+  const resume = useRef<number | null>(null);
+  const linesOnly = sourceSelected || !!result?.linesOnly;
+  const textual = linesOnly || lineMode;
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => { if (!busy && event.key === "Escape") onClose(); };
@@ -70,6 +73,7 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
   }, [busy, onClose]);
 
   const choose = async (value: string, side = 0) => {
+    resume.current = null;
     const seq = ++request.current[side];
     const setName = side ? setSecond : setChoice;
     const setId = side ? setRight : setBase;
@@ -97,7 +101,7 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
     setResult(null);
     setError("");
     Promise.all([flush(base), flush(right)])
-      .then(() => compare(base, right, textual, offset))
+      .then(() => compare(base, right, requestedLines, offset))
       .then((r) => {
         if (stale) return;
         if (offset > 0 && !r.rows.length) {
@@ -105,10 +109,17 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
           return;
         }
         setResult(r);
-        setIndex(0);
-      }, (e) => { if (!stale) setError(String(e)); });
+        const next = resume.current;
+        setIndex(next === null ? 0 : Math.max(0, Math.min(next - offset, r.rows.length - 1)));
+      }, (e) => { if (!stale) { resume.current = null; setError(String(e)); } });
     return () => { stale = true; };
-  }, [base, right, flush, textual, reload, offset]);
+  }, [base, right, flush, requestedLines, reload, offset]);
+
+  useLayoutEffect(() => {
+    if (!result || resume.current === null) return;
+    resume.current = null;
+    (list.current ?? modal.current)?.focus({ preventScroll: true });
+  }, [result, modal]);
 
   useEffect(() => {
     list.current?.children[index]?.scrollIntoView({ block: "nearest" });
@@ -133,6 +144,7 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
         from: from ? (textual ? from.line : from.id) : null,
         to: target, replace: !!to, before: row.insertion?.[1],
       });
+      resume.current = offset + result.rows.indexOf(row);
       setResult(null);
       setReload(n=>n+1);
     } catch (e) { setError(t.treeErrors[String(e)] ?? (e === "tooLarge" ? t.mergeLimit : t.mergeConflict)); }
@@ -164,7 +176,7 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
         <header className="flex items-center gap-2 border-b border-border bg-panel px-3 py-2">
           <div className="flex rounded-lg border border-border p-0.5">
             {[false, true].map((line) => <Button key={String(line)} disabled={busy || (linesOnly && !line)} aria-pressed={textual === line}
-              className={line === textual ? "bg-raised shadow-sm" : ""} onClick={() => { setTextual(line); setOffset(0); }}>
+              className={line === textual ? "bg-raised shadow-sm" : ""} onClick={() => { resume.current = null; setTextual(line); setOffset(0); }}>
               {line ? t.textDiff : t.dataDiff}
             </Button>)}
           </div>
@@ -194,10 +206,14 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
             </select>
           </label>)}
         </div>
+        {(result?.linesOnly === "invalid" || result?.linesOnly === "duplicates") &&
+          <p role="status" className="border-b border-border px-4 py-2 text-xs text-warn">
+            {result.linesOnly === "invalid" ? t.diffInvalid : t.diffDuplicates}
+          </p>}
         {error && <p role="alert" className="p-3 text-danger">{error}</p>}
         {!choice || !second ? <p className="p-4 text-muted">{file ? t.compareHint : t.compareEmpty}</p> :
           !result ? !error && <p role="status" className="p-4 text-muted">{t.comparing}</p> :
-          !rows.length ? <p className="p-4">{t.compareSame}</p> :
+          !rows.length ? <p className="p-4">{textual ? t.sameLines : t.compareSame}</p> :
           <div ref={list} role="list" aria-label={t.diffKeys} tabIndex={0} className="min-h-0 overflow-auto font-mono text-xs">
             {rows.map((row, i) => (
               <div key={i} role="listitem" aria-current={i === index}
@@ -214,6 +230,7 @@ export function ComparePanel({ merge, doc, others, versions, file, onOpenVersion
                       <span>{j ? "+" : "−"}</span>
                       <span title={side.path} className="max-w-[48%] shrink-0 truncate text-muted">{side.path}</span>
                       <span className="selectable min-w-0 whitespace-pre-wrap break-all">{side.preview}</span>
+                      {row.noEol[j] && <span className="shrink-0 text-muted">· {t.noEol}</span>}
                     </>}
                   </button>
                 ))}

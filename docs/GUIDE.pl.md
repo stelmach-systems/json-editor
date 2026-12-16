@@ -110,7 +110,11 @@ target/release/jsonbench bench-data/*.json
   Walidacja wymaga jednoznacznych kluczy i korzysta z osobnego modelu serde_json,
   więc ma ograniczenie głębokości i precyzji liczb. Nie zmienia tekstu dokumentu.
 - **⌘D** porównuje z inną kartą, migawką lub lokalnym Git HEAD. Tryb Dane
-  ignoruje formatowanie i kolejność kluczy. Tryb Linie porównuje tekst po
+  ignoruje formatowanie i kolejność kluczy. Przy powtórzonych kluczach
+  lub błędach składni edytor automatycznie przechodzi do trybu Linie.
+  Jeśli brakuje końcowego znaku nowego wiersza, najpierw wyrównaj liczbę
+  wierszy, a następnie zastosuj zmianę zakończenia. Po scaleniu możesz
+  kontynuować nawigację strzałkami. Tryb Linie porównuje tekst po
   ujednoliceniu LF i CRLF oraz pominięciu BOM. Każda strona pokazuje do 200 różnic.
   Po pominięciu identycznego początku i końca dokumentów przy ponad 200 tys. linii
   łącznie porównanie jest pozycyjne. Wstawienie linii może wtedy przesunąć kolejne wyniki. Otwarta karta Git jest migawką tylko do odczytu. Ikona Git obok

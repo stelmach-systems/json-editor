@@ -181,10 +181,11 @@ W kompilacji lokalnej aplikacja odczytuje wersję i numer kompilacji z pliku
 `app/src-tauri/tauri.conf.json` na gałęzi `main`. Przy równych wersjach porównuje
 numery kompilacji. Na przykład `0.1.0 (10)` jest nowsza niż `0.1.0 (9)`,
 a `0.2.0 (1)` jest nowsza niż obie. Przy niezmienionych numerach edytor nie
-wykryje różnic w kodzie. Przycisk **Otwórz GitHub** prowadzi do
-źródeł i instrukcji kompilacji. Edytor nie instaluje aktualizacji automatycznie.
-W wydaniu z osobno skonfigurowanym kanałem pakietów można pobrać DMG
-po sprawdzeniu podpisu manifestu i pokazać zweryfikowany plik w Finderze.
+wykryje różnic w kodzie. Przycisk **Wydania na GitHubie** prowadzi do pakietów DMG.
+Pierwszą wersję z obsługą instalacji (0.1.1) pobierz z [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases).
+Po skopiowaniu do Aplikacji kolejne wydania instalujesz w oknie „O aplikacji”.
+Kliknij **Pobierz**, zapisz zmiany i wybierz **Zainstaluj i uruchom ponownie**.
+Wydania rozwojowe nie są notaryzowane przez Apple i macOS może je zablokować.
 [Konfiguracja wydania i weryfikacja kanału](../RELEASE.md#konfiguracja-dystrybucyjna).
 
 ### Składnia pliku

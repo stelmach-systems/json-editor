@@ -6,7 +6,11 @@
 
 JSON Editor 是一款在 Mac 本地处理 API 响应、配置文件和导出数据的编辑器。在树中直接修改值，就能在原文中查看结果。Rust 索引记录原文位置，因此修改单个值时，相邻数字的写法、键的顺序和重复的键都能保留。
 
-**开发预览版 · 0.1.0**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**开发预览版 · 0.1.1**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+
+**[下载 Apple Silicon 版 · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.1/JSON-Editor-0.1.1-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+
+打开 DMG，将 JSON Editor 拖入“应用程序”。在 About 中检查更新。此版本未经 Apple 公证，macOS 可能会阻止启动。
 
 [从源码运行](#start) · [操作示例](#orbit) · [工具](#tools) · [大文件](#size) · [快捷键](#keys) · [开发](#dev) · [FAQ](#faq)
 

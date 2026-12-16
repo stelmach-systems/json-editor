@@ -1,6 +1,6 @@
 # Roadmap
 
-JSON Editor is a source preview for Apple Silicon Macs running macOS 15 or later. These priorities describe work to investigate. There is no release schedule.
+JSON Editor is a development preview for Apple Silicon Macs running macOS 15 or later. These priorities describe work to investigate. There is no release schedule.
 
 ## Check the experience on the minimum supported system
 
@@ -16,6 +16,6 @@ JSON Editor is a source preview for Apple Silicon Macs running macOS 15 or later
 
 ## Distribution
 
-The focus is the GitHub source project. Local builds include an optional Finder extension. No binary release or active installer feed is promised. Any future downloadable build needs separate signing, verification and an end-to-end update test.
+GitHub previews include the Quick Look extension and use a project-signed update manifest. Test the next upgrade from 0.1.1 on another Mac, including restricted write access, a failed restart and recovery. Developer ID signing and Apple notarization remain pending.
 
 See the [current feature matrix and test notes in Polish](SPEC.md) and [contribution guide](CONTRIBUTING.md).

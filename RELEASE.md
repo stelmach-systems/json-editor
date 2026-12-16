@@ -1,6 +1,6 @@
 # Budowanie JSON Editor na macOS
 
-Projekt jest udostępniany w formie źródeł. Do uruchomienia wystarczy [instrukcja w README](docs/i18n/README.pl.md). Do pakietu z Quick Look przygotuj Xcode i zainstaluj zależności przez `(cd app && npm ci)`. Na tym etapie nie prowadzimy kanału wydań binarnych. Do pracy lokalnej pomiń sekcję o dystrybucji.
+Projekt udostępnia [wydania rozwojowe DMG](https://github.com/stelmach-systems/json-editor/releases) oraz kod źródłowy. Do uruchomienia wystarczy [instrukcja w README](docs/i18n/README.pl.md). Do pakietu z Quick Look przygotuj Xcode i zainstaluj zależności przez `(cd app && npm ci)`. Do pracy lokalnej pomiń sekcję o dystrybucji.
 
 ## Wersja lokalna
 
@@ -58,9 +58,50 @@ skojarzeń plików ani ustawień rozszerzeń.
    osobna karta ze statusem „otwarto”. Wróć do pierwszej karty i powtórz gest.
    Sprawdź, czy aplikacja uaktywniła drugą kartę i liczba kart pozostała taka sama.
 
+## GitHub Releases · wersje rozwojowe
+
+Wersja 0.1.1 jest pierwszym pakietem z kluczem weryfikacji aktualizacji.
+Zainstaluj ją z DMG, także jeśli korzystasz z 0.1.0. To wersja testowa
+z podpisem ad hoc, bez certyfikatu Developer ID i notaryzacji Apple.
+macOS może odmówić uruchomienia. Nie wyłączaj zabezpieczeń systemu.
+Podpis manifestu chroni kolejne aktualizacje. Nie potwierdza tożsamości
+wydawcy Apple przy pierwszej instalacji.
+
+### Przygotowanie następnego wydania rozwojowego
+
+1. Zwiększ X.Y.Z w Tauri, Cargo i npm, uaktualnij pliki blokady zależności,
+   numer kompilacji, odnośniki w README oraz `releases/preview/notes.txt`.
+   Klient przyjmuje wyłącznie wyższe X.Y.Z. Zachowaj istniejący klucz.
+2. Po `(cd app && npm ci)` uruchom
+   `python3 -B scripts/package-macos.py --preview --notes releases/preview/notes.txt`.
+   Skrypt wbudowuje publiczną część klucza w aplikację, podpisuje manifest
+   dla końcowego DMG i sprawdza jego zgodność. Nie publikuje plików.
+3. Przetestuj oba pliki z `target/release/bundle/preview/` w katalogu tymczasowym.
+   Test nie wykonuje pobranego programu i nie podmienia kopii w Aplikacjach.
+
+```sh
+export JSON_EDITOR_UPDATE_PUBKEY="$(cat "$HOME/Library/Application Support/JSON Editor Release/update-public.pem")"
+export JSON_EDITOR_RELEASE_REPO=stelmach-systems/json-editor
+export JSON_EDITOR_PREVIEW=1
+JSON_EDITOR_TEST_RELEASE="$PWD/target/release/bundle/preview" cargo test --locked -p json-editor-app updates::tests::preview_install_smoke -- --ignored --exact
+```
+
+4. Utwórz GitHub Pre-release `vX.Y.Z` z plikami `JSON-Editor-X.Y.Z-arm64.dmg`
+   i `latest-macos.json`. Opisz brak notaryzacji. Opublikuj identyczny manifest
+   w `releases/preview/latest-macos.json` na `main`. Adres `releases/latest`
+   pomija wydania wstępne, więc klient pobiera podpisany manifest z gałęzi
+   i DMG spod przypisanego do wersji tagu w GitHub Releases.
+5. Powtórz test bez `JSON_EDITOR_TEST_RELEASE`, aby zweryfikować kanał publiczny.
+   Wyłącz zmienne środowiskowe po zakończeniu testów.
+
+```sh
+cargo test --locked -p json-editor-app updates::tests::preview_install_smoke -- --ignored --exact
+unset JSON_EDITOR_UPDATE_PUBKEY JSON_EDITOR_RELEASE_REPO JSON_EDITOR_PREVIEW
+```
+
 ## Konfiguracja dystrybucyjna
 
-Opcjonalne narzędzia dla opiekunów przyszłych wydań binarnych na GitHubie. Repozytorium nie zawiera materiału kluczowego.
+Poniższa procedura dotyczy przyszłych stabilnych wydań z Developer ID i notaryzacją. Klucze pozostają poza repozytorium.
 
 ### Jednorazowe przygotowanie Maca
 
@@ -84,8 +125,8 @@ Opcjonalne narzędzia dla opiekunów przyszłych wydań binarnych na GitHubie. R
    wydanego klucza pomiń inicjalizację, wskaż plik prywatny przez `--key` lub
    `UPDATE_PRIVATE_KEY_PATH` i publiczny PEM przez `JSON_EDITOR_UPDATE_PUBKEY`.
    Wymiana pary bez migracji odetnie starszych klientów od aktualizacji.
-4. Przygotuj osobne publiczne repozytorium wydań. Domyślna nazwa w narzędziu
-   to `stelmach-systems/json-editor-releases`. Parametr `JSON_EDITOR_RELEASE_REPO`
+4. Domyślne publiczne repozytorium wydań
+   to `stelmach-systems/json-editor`. Parametr `JSON_EDITOR_RELEASE_REPO`
    pozwala wybrać inne repozytorium w formacie właściciel/nazwa. Skrypt
    nie tworzy repozytorium. Kanał nie jest obecnie aktywny.
 
@@ -144,7 +185,18 @@ obrazu. Klient sprawdza podpis przed odczytaniem danych. Limit manifestu to
 96 KiB, opisu 32 KiB, pakietu 256 MiB. Pobranie wymaga osobnego kliknięcia.
 Po sprawdzeniu długości i sumy kontrolnej obraz trafia do katalogu
 `Updates` w pamięci podręcznej aplikacji. „Pokaż w Finderze” ponownie
-sprawdza pakiet. Edytor nie montuje ani nie uruchamia pobranego obrazu.
+sprawdza pakiet. Dopiero polecenie „Zainstaluj i uruchom ponownie” rozpoczyna
+instalację. Zapisz wszystkie zmiany przed instalacją. Edytor zapisuje sesję,
+weryfikuje prywatną kopię obrazu, montuje ją tylko do odczytu i sprawdza
+aplikację, jej architekturę i rozszerzenie Quick Look. Wymaga prawa zapisu
+w `/Applications` lub `~/Applications` oraz nazwy `JSON Editor.app`.
+
+Edytor tworzy kopię aplikacji w `~/Library/Application Support/com.stelmachsystems.jsoneditor/Rollback/JSON-Editor-previous.zip`.
+Po atomowej zamianie pakietów zleca macOS uruchomienie nowej wersji.
+Jeżeli samo polecenie otwarcia się nie powiedzie, zamiana jest cofana.
+W razie awarii po zaakceptowaniu polecenia przez system zamknij edytor,
+rozpakuj kopię i przywróć ją do katalogu Aplikacje. ZIP zawiera aplikację,
+bez dokumentów i brudnopisów.
 
 Test `cargo test --locked --workspace updates::tests` korzysta z lokalnych
 plików i tymczasowego klucza. Obejmuje skrypt podpisujący, zmianę treści

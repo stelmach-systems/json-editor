@@ -39,6 +39,7 @@ import {
   openDocument,
   saveDocument,
   saveSession,
+  installUpdate,
   setMenuLanguage,
   type DocInfo,
   type ViewState,
@@ -159,6 +160,7 @@ export default function App() {
     name: string; missing: boolean; finish: (choice: "cancel" | "copy" | "overwrite") => void;
   } | null>(null);
   const saving = useRef(false);
+  const installing = useRef(false);
   const [indentation, setIndentation] = useState(() => localStorage.getItem("indent") ?? "auto");
   const t = strings[lang];
 
@@ -215,6 +217,21 @@ export default function App() {
       return false;
     }
   }, [notify, t]);
+
+  const install = async (version: string) => {
+    if (installing.current || busy || !sessionReady.current || saving.current ||
+        [...handles.current.values()].some((h) => h.pending())) throw "sessionBusy";
+    if (tabsRef.current.some((tab) => !tab.label && tab.dirty &&
+        (tab.path !== null || handles.current.get(tab.id)?.getText()))) throw "unsavedTabs";
+    installing.current = true;
+    try {
+      if (!(await persistNow())) throw "sessionFailed";
+      await installUpdate(version);
+    } catch (error) {
+      installing.current = false;
+      throw error;
+    }
+  };
 
   const persistSoon = useCallback(() => {
     window.clearTimeout(sessionTimer.current);
@@ -426,7 +443,7 @@ export default function App() {
 
   useEffect(() => {
     const drain = async () => {
-      if (!sessionReady.current) return;
+      if (!sessionReady.current || installing.current) return;
       for (const path of await takeFiles()) await openPath(path);
     };
     const stop = listen("files-opened", drain);
@@ -437,7 +454,7 @@ export default function App() {
   // Write the session before the window goes away, so unsaved tabs come back.
   useEffect(() => {
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
-      if (!sessionReady.current || saving.current || [...handles.current.values()].some((h) => h.pending())) {
+      if (installing.current || !sessionReady.current || saving.current || [...handles.current.values()].some((h) => h.pending())) {
         event.preventDefault();
         notify(t.pending);
       } else if (await persistNow() === false) event.preventDefault();
@@ -449,7 +466,7 @@ export default function App() {
 
   useEffect(() => {
     const unlisten = getCurrentWebview().onDragDropEvent((event) => {
-      if (event.payload.type === "drop") {
+      if (event.payload.type === "drop" && !installing.current) {
         const paths = event.payload.paths;
         void (async () => { for (const path of paths) await openPath(path); })();
       }
@@ -843,7 +860,7 @@ export default function App() {
       {previewPath && !paged && progress > 0 && <PageReader key={previewPath} path={previewPath} status={opening} t={t} close={() => setPreviewPath(null)} />}
       {paged && <PageReader path={paged} t={t} close={() => setPaged(null)} />}
       {exchange && <Suspense fallback={null}><Exchange key={importPath} file={importPath} mode={exchange} t={t} doc={active?.id} close={() => { setExchange(null); setImportPath(undefined); }} openResult={text => void newTab(text)}/></Suspense>}
-      {about && <About t={t} lang={lang} checkNow={about === "updates"} close={() => setAbout(null)} />}
+      {about && <About install={install} t={t} lang={lang} checkNow={about === "updates"} close={() => setAbout(null)} />}
       {palette && <CommandPalette commands={commands} onClose={() => setPalette(false)} t={t} />}
       {restore && (
         <ConfirmDialog title={t.restoreTitle} body={`${title(restore.source)}. ${t.restoreBody}`}

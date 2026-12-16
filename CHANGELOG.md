@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 · GitHub development preview
+
+- Install the first DMG by dragging JSON Editor into Applications. Apple Silicon and macOS 15+ are required. The preview has no Apple notarization.
+- Check for future releases on demand, read the release notes, download the verified DMG and choose when to restart.
+- Save edits before installation. The app backs up the previous bundle and reverses the swap if the launch request fails.
+- Source builds retain the version and build comparison and link to GitHub Releases.
+
 ## 0.1.0 · Development preview
 
 Source preview for Apple Silicon and macOS 15+. This describes the current code, without implying a published binary release.

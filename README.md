@@ -8,11 +8,15 @@ Find a value in a tree, edit it in place and see exactly what changed in the sou
 
 The Rust index points into the original text. Change a single boolean and the surrounding document keeps its spelling, from a 16-digit ID to the trailing zero in `2.370`. You can even inspect two keys with the same name.
 
-**Development preview · 0.1.0**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
+**Development preview · 0.1.1**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](LICENSE)
+
+**[Download for Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.1/JSON-Editor-0.1.1-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+
+Open the DMG and drag JSON Editor to Applications. Use About to check for future updates.
 
 [Run from source](#start) · [Try it](#orbit) · [Tools](#tools) · [Large files](#size) · [Shortcuts](#keys) · [Development](#dev) · [FAQ](#faq)
 
-> This preview is distributed as source code on GitHub. Keep a backup of important files. Testing on macOS 15 and M4 hardware is still pending. The app interface is available in English and Polish, with light, dark and system themes. The images below illustrate the workflow.
+> This development preview is ad hoc signed and has not been notarized by Apple. macOS may block the first launch. Keep a backup of important files. Testing on macOS 15 and M4 hardware is still pending. The app interface is available in English and Polish, with light, dark and system themes. The images below illustrate the workflow.
 
 ![Illustration of the text and tree panes pointing to the same field in orbit.json](docs/assets/editor.svg)
 
@@ -106,7 +110,7 @@ In a single release-mode run on an Apple M5 with macOS 27.0.1, the Rust parser i
 
 ## Privacy and local data
 
-No account or telemetry. Opening a local JSON file and editing it works offline. Network actions include URL import, downloading a selected schema, following an external link and manual update checks. **Check for updates** reads the version and build numbers from `app/src-tauri/tauri.conf.json` on GitHub’s `main` branch. If versions match, a higher build number indicates an update. Commits that leave both numbers unchanged are not detected. This preview has no installer feed.
+No account or telemetry. Opening a local JSON file and editing it works offline. Network actions include URL import, downloading a selected schema, following an external link and manual update checks. The DMG build checks a project-signed manifest on GitHub. Downloading and installing each require a separate click. Source builds without the verification key compare version and build numbers only.
 
 Drafts, recent paths and version history can contain the original data. Treat `~/Library/Application Support/com.stelmachsystems.jsoneditor/` as sensitive. The app adds no encryption to those copies. Use synthetic data when reporting a bug.
 
@@ -154,7 +158,9 @@ Copy `target/release/bundle/macos/JSON Editor.app` to `/Applications` and launch
 
 **Can I download an installer or use automatic updates?**
 
-The supported path for this preview is to build from source. To update an unmodified checkout, run `git pull --ff-only` at the root and repeat the dependency and build steps. Local bundles use ad hoc signing. [Packaging notes in Polish](RELEASE.md) cover the optional release tools.
+For the first installation, open the DMG and drag **JSON Editor** to **Applications**. Launch the installed copy. Older builds through 0.1.0 require this one-time manual installation. No compiler is needed.
+
+For subsequent releases choose **About → Check for updates → Download**. Save changes, then choose **Install and restart**. The app verifies the signature and package digest, keeps the previous app in `~/Library/Application Support/com.stelmachsystems.jsoneditor/Rollback/JSON-Editor-previous.zip` and restores it if macOS refuses the launch request. A crash after launch requires manual recovery. The installer needs write access to `/Applications` or `~/Applications`. If Gatekeeper blocks a preview, wait for a notarized build or inspect and build the source yourself. [Packaging notes in Polish](RELEASE.md) cover the optional release tools.
 
 **What should I double-check?**
 

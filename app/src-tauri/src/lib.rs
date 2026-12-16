@@ -1106,6 +1106,7 @@ pub fn run() {
             updates::app_details,
             updates::check_update,
             updates::download_update,
+            updates::install_update,
             updates::cancel_update,
             updates::reveal_update,
             updates::open_project,

@@ -1,6 +1,7 @@
 //! Manual update checks only. The webview never supplies a URL, a digest or a
 //! destination. A signed manifest binds the version and platform to the DMG.
 use super::*;
+mod installer;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use semver::Version;
 use sha2::{Digest, Sha256};
@@ -47,6 +48,10 @@ fn source_build() -> bool {
     option_env!("JSON_EDITOR_RELEASE_REPO").is_none() && PUBLIC_KEY.is_empty()
 }
 
+fn preview_channel() -> bool {
+    option_env!("JSON_EDITOR_PREVIEW") == Some("1")
+}
+
 #[derive(Serialize)]
 pub struct About {
     version: String,
@@ -54,6 +59,8 @@ pub struct About {
     project: &'static str,
     #[serde(rename = "sourceBuild")]
     source_build: bool,
+    preview: bool,
+    verified: Option<Release>,
     author: &'static str,
     license: &'static str,
 }
@@ -106,6 +113,13 @@ pub fn app_details(app: tauri::AppHandle) -> About {
         version,
         project: PROJECT,
         source_build: source_build(),
+        preview: preview_channel(),
+        verified: app
+            .state::<Updates>()
+            .verified
+            .lock()
+            .ok()
+            .and_then(|v| v.as_ref().map(|(_, r)| r.clone())),
         author: env!("CARGO_PKG_AUTHORS"),
         license: env!("CARGO_PKG_LICENSE"),
     }
@@ -277,7 +291,13 @@ fn cancelled(stop: &AtomicBool) -> Outcome<()> {
 fn fetch(asset: &str, dest: &Path, limit: u64, stop: &AtomicBool) -> Outcome<()> {
     cancelled(stop)?;
     let repo = repo().ok_or("unavailable")?;
-    let url = format!("https://github.com/{repo}/releases/{asset}");
+    // GitHub excludes pre-releases from /latest. The preview channel hosts
+    // an identical signed manifest on main. DMGs always come from versioned tags.
+    let url = if preview_channel() && asset == "latest/download/latest-macos.json" {
+        format!("https://raw.githubusercontent.com/{repo}/main/releases/preview/latest-macos.json")
+    } else {
+        format!("https://github.com/{repo}/releases/{asset}")
+    };
     fetch_https(
         &url,
         dest,
@@ -407,6 +427,7 @@ impl Updates {
     ) -> Outcome<Option<Release>> {
         self.run(|stop| {
             *self.offer.lock().map_err(|_| "busy")? = None;
+            *self.verified.lock().map_err(|_| "busy")? = None;
             if key.trim().is_empty() {
                 return Err("noKey");
             }
@@ -566,6 +587,40 @@ pub fn cancel_update(state: State<'_, Updates>) {
 }
 
 #[tauri::command]
+pub async fn install_update(app: tauri::AppHandle, version: String) -> Outcome<()> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<Updates>();
+        state.run(|stop| {
+            let (path, release) = state
+                .verified
+                .lock()
+                .map_err(|_| "busy")?
+                .clone()
+                .filter(|(_, r)| r.version == version)
+                .ok_or("unavailable")?;
+            if PUBLIC_KEY.is_empty()
+                || !release.compatible(&app.package_info().version, &macos()?)?
+            {
+                return Err("incompatible");
+            }
+            let target = installer::target(&app)?;
+            let backups = app
+                .path()
+                .app_data_dir()
+                .map_err(|_| "storage")?
+                .join("Rollback");
+            installer::install(&path, &release, &target, &backups, stop, |bundle| {
+                open(&["-n".as_ref(), bundle.as_os_str()])
+            })?;
+            app.exit(0);
+            Ok(())
+        })
+    })
+    .await
+    .map_err(|_| "installFailed")?
+}
+
+#[tauri::command]
 pub async fn reveal_update(app: tauri::AppHandle) -> Outcome<()> {
     tauri::async_runtime::spawn_blocking(move || {
         let (path, release) = app
@@ -598,6 +653,54 @@ mod tests {
         let n = fs::copy(file, dest).map_err(|_| "unavailable")?;
         assert!(n <= limit);
         Ok(())
+    }
+
+    // Explicit, opt-in check of a real publisher-signed DMG. Never opens an
+    // app or changes /Applications. Use the same key and repo as the app.
+    #[test]
+    #[ignore = "requires a signed preview and macOS disk images"]
+    fn preview_install_smoke() {
+        assert!(preview_channel() && !PUBLIC_KEY.is_empty());
+        let temp = Workspace::new(&std::env::temp_dir()).unwrap();
+        let state = Updates::default();
+        let transport: Transport =
+            if let Some(folder) = std::env::var_os("JSON_EDITOR_TEST_RELEASE") {
+                let assets = temp.0.join("assets");
+                std::os::unix::fs::symlink(folder, assets).unwrap();
+                local
+            } else {
+                fetch
+            };
+        let current = Version::new(0, 1, 0);
+        let release = state
+            .check(&temp.0, &current, &macos().unwrap(), PUBLIC_KEY, transport)
+            .unwrap()
+            .expect("expected newer release");
+        assert_eq!(release.version, env!("CARGO_PKG_VERSION"));
+        state
+            .download(&temp.0, &release.version, transport)
+            .unwrap();
+        let image = temp.0.join(release.name());
+        let target = temp.0.join("JSON Editor.app");
+        let backups = temp.0.join("Rollback");
+        fs::create_dir(&target).unwrap();
+        fs::write(target.join("old"), b"previous").unwrap();
+        let stop = AtomicBool::new(false);
+        let install = |launch: fn(&Path) -> Outcome<()>| {
+            installer::install(&image, &release, &target, &backups, &stop, launch)
+        };
+        assert_eq!(install(|_| Err("openFailed")), Err("restartFailed"));
+        assert!(target.join("old").is_file());
+        assert!(backups.join("JSON-Editor-previous.zip").is_file());
+        install(|p| {
+            assert!(p.join("Contents/MacOS/json-editor-app").is_file());
+            assert!(p.join("Contents/PlugIns/JSONPreview.appex").is_dir());
+            Ok(())
+        })
+        .unwrap();
+        assert!(!target.join("old").exists());
+        fs::write(image.as_path(), b"broken").unwrap();
+        assert_eq!(install(|_| panic!("tampered DMG")), Err("signature"));
     }
 
     #[test]

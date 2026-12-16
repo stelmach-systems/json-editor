@@ -8,6 +8,12 @@ If GitHub offers **Security → Report a vulnerability** on this repository, use
 
 In private, include the affected version, platform, impact and minimal steps using synthetic data. Never send live credentials, signing files or a real customer document.
 
+## Preview updates
+
+The initial DMG is ad hoc signed and has no Apple notarization. Gatekeeper may block it. Keep macOS protections enabled. Starting with the 0.1.1 DMG, the app verifies the preview manifest with an embedded project key and checks the package size and SHA-256 digest again before mounting the image read-only. Source builds without the key cannot install updates in place.
+
+Save your work before installing. The previous application is backed up as `JSON-Editor-previous.zip` in the app data folder under `Rollback`. If the new app fails after macOS accepts the launch request, restore this backup manually. It does not contain your documents.
+
 ## Local data
 
 - Session state, drafts, saved versions and recent file paths can outlive a tab. Treat `~/Library/Application Support/com.stelmachsystems.jsoneditor/` and its backups as sensitive. The editor adds no encryption to these copies.

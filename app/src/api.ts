@@ -247,6 +247,8 @@ export interface AppDetails {
   build: string;
   project: string;
   sourceBuild: boolean;
+  preview: boolean;
+  verified: Release | null;
   author: string;
   license: string;
 }
@@ -271,6 +273,7 @@ type UpdateCheck =
   | { kind: "binary"; release: Release | null };
 export const checkUpdate = () => invoke<UpdateCheck>("check_update");
 export const downloadUpdate = (version: string) => invoke<void>("download_update", { version });
+export const installUpdate = (version: string) => invoke<void>("install_update", { version });
 export const cancelUpdate = () => invoke<void>("cancel_update");
 export const revealUpdate = () => invoke<void>("reveal_update");
 

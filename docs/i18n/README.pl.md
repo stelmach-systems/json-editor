@@ -8,11 +8,15 @@ Znajdź pole w drzewie, zmień wartość i od razu zobacz tę samą poprawkę w 
 
 Rdzeń w Rust zapamiętuje pozycje wartości w oryginalnym tekście. Gdy zmieniasz jedno `false` na `true`, sąsiednie pola zachowują wszystkie cyfry identyfikatora i końcowe zero w `2.370`. W drzewie zobaczysz nawet dwa klucze o tej samej nazwie.
 
-**Wersja rozwojowa · 0.1.0**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+**Wersja rozwojowa · 0.1.1**  ·  macOS 15+  ·  Apple Silicon  ·  [MIT](../../LICENSE)
+
+**[Pobierz na Maca z Apple Silicon · DMG](https://github.com/stelmach-systems/json-editor/releases/download/v0.1.1/JSON-Editor-0.1.1-arm64.dmg)** · [GitHub Releases](https://github.com/stelmach-systems/json-editor/releases)
+
+Otwórz DMG i przeciągnij JSON Editor do Aplikacji. Kolejne aktualizacje sprawdzisz w oknie „O aplikacji”.
 
 [Uruchomienie](#start) · [Pierwsze kroki](#orbit) · [Narzędzia](#tools) · [Duże pliki](#size) · [Skróty](#keys) · [Dla programistów](#dev) · [FAQ](#faq)
 
-> Na GitHubie udostępniamy kod źródłowy. Zachowaj kopię ważnych plików. Testy na M4 i macOS 15 są jeszcze przed nami. Interfejs działa po polsku i angielsku, z motywem jasnym, ciemnym lub zgodnym z systemem. Grafiki ilustrują pracę w edytorze.
+> Pakiet ma podpis ad hoc i nie jest notaryzowany przez Apple. macOS może zablokować pierwsze uruchomienie. Zachowaj kopię ważnych plików. Testy na M4 i macOS 15 są jeszcze przed nami. Interfejs działa po polsku i angielsku, z motywem jasnym, ciemnym lub zgodnym z systemem. Grafiki ilustrują pracę w edytorze.
 
 ![Ilustracja tego samego pola w kodzie i drzewie pliku orbit.json](../../docs/assets/editor.svg)
 
@@ -106,7 +110,7 @@ W pojedynczej próbie na Apple M5 z macOS 27.0.1 parser w wersji release przetwo
 
 ## Prywatność i dane lokalne
 
-Bez konta i telemetrii. Pliki lokalne można edytować bez internetu. Z sieci korzystają import z adresu URL, pobranie wybranego schematu, otwieranie linków oraz ręczne sprawdzanie aktualizacji. **Sprawdź aktualizacje** odczytuje wersję i numer kompilacji z `app/src-tauri/tauri.conf.json` na gałęzi `main` na GitHubie. Przy tej samej wersji wyższy numer kompilacji oznacza aktualizację. Zmiany bez podniesienia żadnego z tych numerów nie są wykrywane. Ta kompilacja nie pobiera instalatorów.
+Bez konta i telemetrii. Pliki lokalne można edytować bez internetu. Z sieci korzystają import z adresu URL, pobranie wybranego schematu, otwieranie linków oraz ręczne sprawdzanie aktualizacji. Aplikacja z DMG sprawdza podpisany przez projekt manifest na GitHubie. Pobieranie i instalacja wymagają osobnych kliknięć. Własne kompilacje bez klucza porównują tylko wersję i numer kompilacji.
 
 Brudnopisy, ostatnie ścieżki i historia mogą zawierać oryginalne dane. Chroń katalog `~/Library/Application Support/com.stelmachsystems.jsoneditor/`. Aplikacja nie szyfruje dodatkowo tych kopii. W zgłoszeniach używaj fikcyjnych danych.
 
@@ -154,7 +158,9 @@ Skopiuj `target/release/bundle/macos/JSON Editor.app` do `/Applications` i uruch
 
 **Jak zaktualizować edytor?**
 
-Dla tej wersji zalecamy kompilację ze źródeł. Jeśli masz czystą kopię repozytorium, uruchom w niej `git pull --ff-only`, powtórz instalację zależności i budowanie. Lokalne pakiety mają podpis ad hoc. [Instrukcja budowania pakietów](../../RELEASE.md) opisuje też opcjonalne narzędzia wydań.
+Przy pierwszej instalacji lub przejściu z wersji 0.1.0 otwórz DMG i przeciągnij **JSON Editor** do katalogu **Aplikacje**. Uruchom zainstalowaną kopię. Kompilator nie jest potrzebny.
+
+Przy kolejnych wydaniach wybierz **O aplikacji → Sprawdź aktualizacje → Pobierz**. Zapisz zmiany i kliknij **Zainstaluj i uruchom ponownie**. Edytor sprawdzi podpis manifestu i sumę pakietu. Zachowa poprzednią aplikację w `~/Library/Application Support/com.stelmachsystems.jsoneditor/Rollback/JSON-Editor-previous.zip`. Przy odmowie uruchomienia przywróci poprzednią kopię. Awaria już po starcie wymaga ręcznego przywrócenia. Potrzebujesz prawa zapisu do `/Applications` lub `~/Applications`. Jeśli macOS zablokuje pakiet, poczekaj na wydanie notaryzowane albo zbuduj sprawdzony kod lokalnie. [Instrukcja budowania pakietów](../../RELEASE.md) opisuje też opcjonalne narzędzia wydań.
 
 **Co warto sprawdzić ręcznie?**
 

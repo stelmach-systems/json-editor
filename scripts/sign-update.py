@@ -1,4 +1,4 @@
-"""Produce the signed manifest for an already signed and notarized release DMG."""
+"""Produce the signed manifest for the final preview or notarized DMG."""
 import argparse
 import base64
 import datetime

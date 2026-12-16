@@ -14,7 +14,7 @@ PRIVATE = KEY_DIR / "update-private.pem"
 PUBLIC = KEY_DIR / "update-public.pem"
 DEFAULT_PROFILE = "json-editor-notary"
 OPENSSL = "/usr/bin/openssl"
-DEFAULT_REPO = "stelmach-systems/json-editor-releases"
+DEFAULT_REPO = "stelmach-systems/json-editor"
 
 
 def public_part(key):

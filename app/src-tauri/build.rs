@@ -1,5 +1,9 @@
 fn main() {
-    for name in ["JSON_EDITOR_UPDATE_PUBKEY", "JSON_EDITOR_RELEASE_REPO"] {
+    for name in [
+        "JSON_EDITOR_UPDATE_PUBKEY",
+        "JSON_EDITOR_RELEASE_REPO",
+        "JSON_EDITOR_PREVIEW",
+    ] {
         println!("cargo:rerun-if-env-changed={name}");
     }
     // Never compile a private PEM (even one pasted into the public-key variable).
